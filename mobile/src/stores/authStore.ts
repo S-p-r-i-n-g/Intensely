@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { Linking, Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { authLinkError, openedFromAuthLink, supabase } from '../config/supabase';
 import { showAlert } from '../utils/alert';
 import { usersApi } from '../api';
@@ -31,6 +32,19 @@ interface AuthState {
   syncProfile: () => Promise<void>;
   finishPasswordRecovery: () => void;
 }
+
+/**
+ * Remembers whose password reset is unfinished. The reset link already signs the
+ * user in, so without this a refresh would skip choosing a new password.
+ */
+const PASSWORD_RECOVERY_KEY = 'intensely-password-recovery-user';
+
+const setPendingRecovery = (userId: string | null): void => {
+  const saved = userId
+    ? AsyncStorage.setItem(PASSWORD_RECOVERY_KEY, userId)
+    : AsyncStorage.removeItem(PASSWORD_RECOVERY_KEY);
+  saved.catch((error) => console.warn('[AuthStore] Could not store recovery state:', error));
+};
 
 /**
  * iOS and Android: sign in from email links such as
@@ -93,6 +107,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // the user returns to the browser tab, not only on sign in.
       const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
         if (event === 'INITIAL_SESSION') return;
+        if (event === 'PASSWORD_RECOVERY' && session) setPendingRecovery(session.user.id);
+        if (event === 'SIGNED_OUT') setPendingRecovery(null);
 
         set({
           user: session?.user ?? null,
@@ -121,9 +137,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const { data: { session } } = await supabase.auth.getSession();
 
       if (session) {
+        const recoveringUserId = await AsyncStorage.getItem(PASSWORD_RECOVERY_KEY).catch(() => null);
         set({
           user: session.user,
           session,
+          ...(recoveringUserId === session.user.id && { isRecoveringPassword: true }),
         });
 
         // Sync profile in the background -- do NOT block initialization on it.
@@ -232,12 +250,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       const { error } = await supabase.auth.signOut();
 
-      if (error) throw error;
+      if (error) {
+        // Offline or a server error. Always sign out of this device, so nobody
+        // is left signed in after choosing to sign out.
+        console.warn('[AuthStore] Could not sign out everywhere:', error);
+        await supabase.auth.signOut({ scope: 'local' });
+      }
 
       set({
         user: null,
         profile: null,
         session: null,
+        isRecoveringPassword: false,
       });
     } catch (error) {
       console.error('[AuthStore] Sign out failed:', error);
@@ -248,6 +272,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   finishPasswordRecovery: () => {
+    setPendingRecovery(null);
     set({ isRecoveringPassword: false });
   },
 
