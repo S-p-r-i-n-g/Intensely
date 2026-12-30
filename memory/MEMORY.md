@@ -2,8 +2,7 @@
 
 ## Critical: Project Structure
 - **Vercel builds from `mobile/` subdirectory** (rootDirectory setting in Vercel project)
-- All production code changes must be made in `mobile/src/`, NOT root `src/`
-- Root `src/` and `mobile/src/` are diverged copies — `mobile/src/` has additional fixes (snake_case field handling, etc.)
+- All production code changes must be made in `mobile/src/`. The old root `src/` copy has been removed.
 - Vercel project name: `intenselyapp` (not `intensely-mobile`)
 - Production URL: https://intenselyapp.vercel.app/
 
@@ -42,13 +41,6 @@
 - `mobile/src/components/ui/Button.tsx` — Button component
 - `mobile/src/theme/ThemeContext.tsx` — Theme (light/dark)
 - `mobile/src/tokens/` — Design tokens (colors, spacing, etc.)
-
-## CLAUDE.md Mandate — Accuracy Notes (2026-02-20 audit)
-- CLAUDE.md describes a "dual environment" (src/ = React Web, mobile/src/ = React Native). This is MISLEADING.
-- Reality: `mobile/src/` is the canonical codebase for BOTH web and native (Expo). `src/` is a diverged older copy that is NOT deployed.
-- Therefore: For all new features, work ONLY in `mobile/src/`. Do NOT make parallel changes to root `src/`.
-- CLAUDE.md's constraint "never use RN primitives in src/" is irrelevant because `src/` is not the active web app.
-- `mobile/src/components/ui/` has 11 components (including Accordion, MultiPillSelector). Root `src/components/ui/` has only 9 (missing those 2) — ignore root src/ gaps.
 
 ## Known Code Quality Issues (2026-02-20)
 - 89+ `any` type uses in `mobile/src/` — violates mandate (key locations: authStore.ts:18, supabase.ts:40, client.ts:13)
