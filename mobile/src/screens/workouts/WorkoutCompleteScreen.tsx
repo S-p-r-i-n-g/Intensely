@@ -93,13 +93,10 @@ const WorkoutCompleteScreen = () => {
           </TouchableOpacity>
         </View>
 
-        {/* Optional: View Progress Link */}
+        {/* View History Link */}
         <TouchableOpacity
           style={styles.linkButton}
-          onPress={() => {
-            // TODO: Navigate to progress/history screen
-            navigation.navigate('HomeMain');
-          }}
+          onPress={() => navigation.navigate('WorkoutHistory')}
         >
           <Text style={styles.linkText}>View Workout History →</Text>
         </TouchableOpacity>

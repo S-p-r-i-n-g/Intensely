@@ -58,6 +58,7 @@ export type HomeStackParamList = {
   WorkoutPreview: { workoutId: string };
   WorkoutExecution: { workoutId: string };
   WorkoutComplete: { sessionId: string; durationSeconds: number; caloriesBurned?: number };
+  WorkoutHistory: undefined;
 };
 
 // Workouts Stack
@@ -66,6 +67,7 @@ export type WorkoutsStackParamList = {
   WorkoutPreview: { workoutId: string };
   WorkoutExecution: { workoutId: string };
   WorkoutComplete: { sessionId: string; durationSeconds: number; caloriesBurned?: number };
+  WorkoutHistory: undefined;
 };
 
 // Exercises Stack
