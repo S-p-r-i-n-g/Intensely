@@ -10,7 +10,6 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Alert,
   Modal,
   TextInput,
   KeyboardAvoidingView,
@@ -25,7 +24,7 @@ import { useWorkoutBuilder, DifficultyResult } from '../../hooks/useWorkoutBuild
 import { useAuthStore } from '../../stores';
 import { useWorkoutStore } from '../../stores/workoutStore';
 import { workoutsApi, exercisesApi } from '../../api';
-import type { Exercise, Circuit, CircuitExercise, Workout } from '../../types/api';
+import type { Exercise, Circuit, CircuitExercise } from '../../types/api';
 import { Text, Button, PillSelector, Stepper } from '../../components/ui';
 import { SettingsAccordion } from '../../components/workout/SettingsAccordion';
 import { useTheme } from '../../theme';
@@ -100,6 +99,10 @@ const NewWorkoutScreen = () => {
 
   const [isLoading, setIsLoading] = useState(false);
   const [isHydrating, setIsHydrating] = useState(false);
+  // Shown inline because Alert.alert does nothing on web
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [showNameModal, setShowNameModal] = useState(false);
   const [modalName, setModalName] = useState('');
   const [pendingStartImmediately, setPendingStartImmediately] = useState(false);
@@ -205,13 +208,14 @@ const NewWorkoutScreen = () => {
     const hydrateWorkout = async () => {
       try {
         setIsHydrating(true);
-        const response = await workoutsApi.getById(route.params!.workoutId!);
-        const workout = response.data as Workout & { circuits?: Circuit[] };
-
-        if (!workout) return;
+        setLoadError(null);
+        setSaveError(null);
+        const response = await workoutsApi.getByIdWithCircuits(route.params!.workoutId!);
+        if (response.status !== 200) throw new Error(response.message);
+        const workout = response.data;
 
         // Build exercises map from workout circuits
-        const exercisesMap: Record<number, string[]> = {};
+        const exercisesMap: Record<number, string[]> = { 0: [] };
         const allSame = workout.circuits?.every(
           (c: Circuit) => JSON.stringify(c.exercises.map((e: CircuitExercise) => e.exerciseId)) ===
                           JSON.stringify(workout.circuits?.[0]?.exercises.map((e: CircuitExercise) => e.exerciseId))
@@ -221,9 +225,23 @@ const NewWorkoutScreen = () => {
           exercisesMap[index] = circuit.exercises.map((ex: CircuitExercise) => ex.exerciseId);
         });
 
+        // The workout already carries its exercise details, so show the names right away
+        setExerciseMetadata((current) => {
+          const metadata = new Map(current);
+          workout.circuits?.forEach((circuit) =>
+            circuit.exercises.forEach(({ exercise }) =>
+              metadata.set(exercise.id, {
+                name: exercise.name,
+                difficulty: difficultyToNumber(exercise.difficulty || 'intermediate'),
+              })
+            )
+          );
+          return metadata;
+        });
+
         loadWorkout({
           name: workout.name,
-          isSynced: allSame,
+          isSynced: allSame ?? true,
           exercises: exercisesMap,
           settings: {
             work: workout.intervalSeconds || 30,
@@ -236,15 +254,14 @@ const NewWorkoutScreen = () => {
         });
       } catch (error) {
         console.error('Failed to load workout for editing:', error);
-        Alert.alert('Error', 'Could not load workout. Please try again.');
-        navigation.goBack();
+        setLoadError('Could not load this workout. Check your connection and try again.');
       } finally {
         setIsHydrating(false);
       }
     };
 
     hydrateWorkout();
-  }, [isEditMode, route.params?.workoutId]);
+  }, [isEditMode, route.params?.workoutId, loadAttempt]);
 
   // Handle returning from exercise selection — restore full state
   useEffect(() => {
@@ -347,6 +364,7 @@ const NewWorkoutScreen = () => {
   const handleSelectExercises = useCallback(() => {
     const circuitIndex = getActiveCircuitIndex();
     navigation.navigate('ExerciseSelection', {
+      workoutId: route.params?.workoutId,
       selectedIds: getCurrentExercises(),
       circuitIndex,
       // Pass full state to restore on return
@@ -358,13 +376,13 @@ const NewWorkoutScreen = () => {
       isSynced: state.isSynced,
       exercisesJson: JSON.stringify(state.exercises),
     });
-  }, [navigation, state, getActiveCircuitIndex, getCurrentExercises]);
+  }, [navigation, route.params?.workoutId, state, getActiveCircuitIndex, getCurrentExercises]);
 
   // Core save logic extracted for reuse
   const performSave = useCallback(async (workoutName: string, startImmediately: boolean) => {
     const trimmedName = workoutName.trim();
     if (!trimmedName) {
-      Alert.alert('Missing Name', 'Please give your workout a name.');
+      setSaveError('Please give your workout a name.');
       return;
     }
 
@@ -372,11 +390,7 @@ const NewWorkoutScreen = () => {
 
     try {
       setIsLoading(true);
-
-      // If editing, delete the old workout first (app's established update pattern)
-      if (isEditMode && route.params?.workoutId) {
-        await workoutsApi.delete(route.params.workoutId);
-      }
+      setSaveError(null);
 
       // Build circuits array based on sync/customize mode
       const circuitsData = Array.from({ length: state.settings.circuits }, (_, i) => {
@@ -392,6 +406,16 @@ const NewWorkoutScreen = () => {
         };
       });
 
+      const emptyCircuit = circuitsData.findIndex((circuit) => circuit.exercises.length === 0);
+      if (emptyCircuit !== -1) {
+        setSaveError(
+          state.isSynced
+            ? 'Please select at least one exercise.'
+            : `Please select at least one exercise for circuit ${emptyCircuit + 1}.`
+        );
+        return;
+      }
+
       // Calculate difficulty level to send to backend
       const difficulty = getDifficulty(getAvgExerciseDifficulty());
 
@@ -404,19 +428,32 @@ const NewWorkoutScreen = () => {
         difficulty: difficulty.level,
       };
 
-      const response = await workoutsApi.create(params);
-      const newWorkoutId = response.data?.id ?? response.id;
+      const editedWorkoutId = route.params?.workoutId;
+      const response = editedWorkoutId
+        ? await workoutsApi.replace(editedWorkoutId, params)
+        : await workoutsApi.create(params);
+      const savedWorkoutId = response.data.id;
+      if (!savedWorkoutId) {
+        setSaveError(response.message || 'Could not save workout. Please try again.');
+        return;
+      }
 
       clearDraft();
 
+      if (editedWorkoutId) {
+        // The saved workout has a new ID, so don't leave this screen in the
+        // stack pointing at the old one.
+        navigation.popToTop();
+      }
+
       if (startImmediately) {
-        navigation.navigate('WorkoutExecution', { workoutId: newWorkoutId });
-      } else if (isEditMode) {
+        navigation.navigate('WorkoutExecution', { workoutId: savedWorkoutId });
+      } else if (editedWorkoutId) {
         // Navigate back to preview with the new workout ID
         // @ts-ignore - navigating across stacks
         navigation.navigate('Workouts', {
           screen: 'WorkoutPreview',
-          params: { workoutId: newWorkoutId },
+          params: { workoutId: savedWorkoutId },
         });
       } else {
         // @ts-ignore - navigating across stacks
@@ -424,29 +461,16 @@ const NewWorkoutScreen = () => {
       }
     } catch (error: unknown) {
       console.error('Failed to save workout:', error);
-
-      // Check for duplicate workout name error
-      const errorData = error.data || error;
-      if (errorData.code === '23505' || errorData.message?.includes('duplicate key')) {
-        Alert.alert(
-          'Duplicate Workout Name',
-          `You already have a workout named "${trimmedName}". Please choose a different name.`
-        );
-      } else {
-        Alert.alert(
-          'Save Failed',
-          errorData.message || error.response?.data?.message || 'Could not save workout. Please try again.'
-        );
-      }
+      setSaveError('Could not save workout. Please try again.');
     } finally {
       setIsLoading(false);
     }
-  }, [isEditMode, route.params?.workoutId, state, setName, getDifficulty, getAvgExerciseDifficulty, navigation, clearDraft]);
+  }, [route.params?.workoutId, state, setName, getDifficulty, getAvgExerciseDifficulty, navigation, clearDraft]);
 
   const handleSavePress = useCallback((startImmediately: boolean) => {
     const exercises = getCurrentExercises();
     if (exercises.length === 0) {
-      Alert.alert('No Exercises', 'Please select at least one exercise.');
+      setSaveError('Please select at least one exercise.');
       return;
     }
 
@@ -482,7 +506,29 @@ const NewWorkoutScreen = () => {
     );
   }
 
+  // Never show an empty builder for a workout that failed to load: saving it
+  // would replace the real exercises.
+  if (isEditMode && loadError) {
+    return (
+      <View style={[styles.loadingContainer, { backgroundColor: theme.background.primary }]}>
+        <Text variant="body" accessibilityRole="alert" style={[styles.loadErrorText, { color: theme.text.primary }]}>
+          {loadError}
+        </Text>
+        <Button variant="primary" onPress={() => setLoadAttempt((attempt) => attempt + 1)}>
+          Try Again
+        </Button>
+      </View>
+    );
+  }
+
   return (
+    <View style={[styles.container, { backgroundColor: theme.background.primary }]}>
+    {/* Pinned above the scroll area so it is visible wherever the user saved from */}
+    {saveError && (
+      <Text variant="body" accessibilityRole="alert" style={styles.saveErrorText}>
+        {saveError}
+      </Text>
+    )}
     <ScrollView
       style={[styles.container, { backgroundColor: theme.background.primary }]}
       contentContainerStyle={styles.content}
@@ -857,6 +903,7 @@ const NewWorkoutScreen = () => {
         </KeyboardAvoidingView>
       </Modal>
     </ScrollView>
+    </View>
   );
 };
 
@@ -868,6 +915,17 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  loadErrorText: {
+    textAlign: 'center',
+    marginHorizontal: spacing[5],
+    marginBottom: spacing[4],
+  },
+  saveErrorText: {
+    color: colors.error[500],
+    textAlign: 'center',
+    paddingHorizontal: spacing[5],
+    paddingVertical: spacing[3],
   },
   content: {
     paddingBottom: spacing[10],

@@ -163,6 +163,7 @@ const ExerciseSelectionScreen = () => {
 
     // Navigate back to NewWorkout with selected IDs and full state
     navigation.navigate('NewWorkout', {
+      workoutId: route.params?.workoutId,
       selectedExerciseIds: selectedIds,
       circuitIndex: route.params?.circuitIndex ?? 0,
       workoutName: route.params?.workoutName,
