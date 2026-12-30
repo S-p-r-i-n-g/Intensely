@@ -12,8 +12,6 @@ This repository has **one canonical application codebase**: `mobile/src/`.
 
 * **`backend/`** — Node.js, Express, Prisma, and Supabase backend API.
 
-* **`src/` (root)** — Legacy diverged copy. **DO NOT EDIT.** It is not deployed and is not in use. All new code belongs in `mobile/src/`.
-
 **Platform-specific code** within `mobile/src/` must use Expo's platform extension pattern (`.ios.tsx`, `.android.tsx`, `.web.tsx`) or `Platform.OS` checks. Do not use HTML/DOM elements (`<div>`, `<span>`, CSS modules) anywhere — all layout uses React Native primitives rendered via react-native-web on the browser.
 
 ## 🎨 2. DESIGN SYSTEM STRICT ENFORCEMENT
@@ -38,7 +36,7 @@ This repository has **one canonical application codebase**: `mobile/src/`.
 
 ## 🚀 6. DEFINITION OF DONE FOR CLAUDE
 Before concluding a task, verify:
-1. Did I make changes in `mobile/src/` (not the legacy root `src/`)?
+1. Did I make app changes in `mobile/src/`?
 2. Did I use the Design System `ui/` components from `mobile/src/components/ui/`?
 3. Did I prevent layout shifts with Skeleton loaders?
 4. Is the code strictly typed without `any`?
