@@ -17,6 +17,12 @@ const openApp = async () => {
   return { useAuthStore, supabase, PASSWORD_RESET_URL, ResetPasswordScreen, ThemeProvider };
 };
 
+// The first load compiles the whole app, which can take longer than one test is
+// allowed on a machine without a cache, such as GitHub's. Do it up front.
+beforeAll(async () => {
+  await openApp();
+}, 60_000);
+
 /** Asks for a reset email in one visit, then opens its link in the next. */
 const openResetLink = async () => {
   const { supabase, PASSWORD_RESET_URL } = await openApp();
