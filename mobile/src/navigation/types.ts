@@ -45,6 +45,7 @@ export type HomeStackParamList = {
     exercisesJson?: string; // JSON-encoded Record<number, string[]> for all circuits
   };
   ExerciseSelection: {
+    workoutId?: string; // Set when picking exercises for an existing workout
     selectedIds?: string[];
     circuitIndex?: number;
     workoutName?: string;
