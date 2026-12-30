@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { Linking, Platform } from 'react-native';
-import { openedFromAuthLink, supabase } from '../config/supabase';
+import { authLinkError, openedFromAuthLink, supabase } from '../config/supabase';
+import { showAlert } from '../utils/alert';
 import { usersApi } from '../api';
 import { User as ApiUser } from '../types/api';
 import { User, Session, Subscription } from '@supabase/supabase-js';
@@ -132,9 +133,22 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         get().syncProfile().catch((err) => {
           console.error('[AuthStore] Background profile sync failed:', err);
         });
+
+        if (authLinkError) {
+          // Otherwise the app just opens, as if the link had worked
+          setTimeout(() => {
+            showAlert(
+              'Link Not Valid',
+              `This email link has expired or was already used. You are still signed in as ${session.user.email}. To reset your password, sign out and choose "Forgot Password?".`
+            );
+          }, 0);
+        }
       } else if (openedFromAuthLink) {
         set({ authLinkFailed: true });
       }
+
+      // Drop the error from the address, so a refresh does not repeat it
+      if (authLinkError) window.history.replaceState(null, '', window.location.pathname);
 
       if (Platform.OS !== 'web') await listenForAuthLinks();
     } catch (error) {
