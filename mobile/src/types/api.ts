@@ -201,7 +201,7 @@ export interface WorkoutHistory {
 }
 
 // A finished workout as the history screen shows it
-export interface CompletedWorkout {
+export interface WorkoutHistoryItem {
   id: string;
   name: string;
   completedAt: string;

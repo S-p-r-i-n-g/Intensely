@@ -5,7 +5,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { DrawerNavigationProp } from '@react-navigation/drawer';
 import { DrawerParamList, HomeStackParamList } from '../../navigation/types';
 import { historyApi } from '../../api';
-import type { CompletedWorkout } from '../../types/api';
+import type { WorkoutHistoryItem } from '../../types/api';
 import { EmptyState } from '../../components/EmptyState';
 import { Button, Card, SkeletonLoader, Text } from '../../components/ui';
 import { useTheme } from '../../theme';
@@ -39,7 +39,7 @@ const formatCompletedAt = (iso: string): string => {
 const formatDuration = (seconds: number): string =>
   seconds < 60 ? `${seconds} sec` : `${Math.round(seconds / 60)} min`;
 
-const HistoryCard = ({ workout }: { workout: CompletedWorkout }) => {
+const HistoryCard = ({ workout }: { workout: WorkoutHistoryItem }) => {
   const metrics = [
     workout.durationSeconds !== undefined && formatDuration(workout.durationSeconds),
     workout.caloriesBurned ? `${Math.round(workout.caloriesBurned)} cal` : false,
@@ -59,7 +59,7 @@ const HistoryCard = ({ workout }: { workout: CompletedWorkout }) => {
 const WorkoutHistoryScreen = () => {
   const navigation = useNavigation<NavigationProp>();
   const { theme } = useTheme();
-  const [workouts, setWorkouts] = useState<CompletedWorkout[]>([]);
+  const [workouts, setWorkouts] = useState<WorkoutHistoryItem[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);

@@ -1,5 +1,5 @@
 import { supabase } from '../config/supabase';
-import { CompletedWorkout } from '../types/api';
+import { WorkoutHistoryItem } from '../types/api';
 
 /**
  * Workout History API Service
@@ -24,7 +24,7 @@ interface DbWorkoutHistoryRow {
 const toUtcIso = (timestamp: string): string =>
   /(Z|[+-]\d{2}:?\d{2})$/.test(timestamp) ? timestamp : `${timestamp}Z`;
 
-const mapDbHistory = (row: DbWorkoutHistoryRow): CompletedWorkout => ({
+const mapDbHistory = (row: DbWorkoutHistoryRow): WorkoutHistoryItem => ({
   id: row.id,
   name: row.snapshot_name || row.workouts?.name || 'Workout',
   completedAt: toUtcIso(row.completed_at),
@@ -37,7 +37,7 @@ export const historyApi = {
   /**
    * Get one page of the signed-in user's completed workouts, newest first
    */
-  getCompleted: async (offset = 0): Promise<{ workouts: CompletedWorkout[]; hasMore: boolean }> => {
+  getCompleted: async (offset = 0): Promise<{ workouts: WorkoutHistoryItem[]; hasMore: boolean }> => {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session?.user) throw new Error('You must be signed in to see your workout history.');
 
