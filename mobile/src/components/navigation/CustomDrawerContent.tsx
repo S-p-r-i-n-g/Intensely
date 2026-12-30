@@ -36,8 +36,21 @@ export const CustomDrawerContent = (props: DrawerContentComponentProps) => {
     }
   };
 
+  // Open the saved workouts list, not whatever was last left open in that section.
+  // A workout in progress is the exception: going to the list would end it.
+  const handleMyWorkoutsPress = () => {
+    const workoutsState = state.routes.find((r) => r.name === 'Workouts')?.state;
+    const activeScreen = workoutsState?.routes[workoutsState.index ?? 0]?.name;
+    if (activeScreen === 'WorkoutExecution') {
+      navigation.navigate('Workouts');
+    } else {
+      navigation.navigate('Workouts', { screen: 'WorkoutsList', pop: true });
+    }
+  };
+
   const drawerRouteItems = [
     { key: 'Workouts', label: 'My Workouts', route: 'Workouts' },
+    { key: 'History', label: 'Workout History', route: 'History' },
     { key: 'Exercises', label: 'Exercise Library', route: 'Exercises' },
     { key: 'Profile', label: 'Profile', route: 'Profile' },
   ];
@@ -76,14 +89,14 @@ export const CustomDrawerContent = (props: DrawerContentComponentProps) => {
             </Text>
           </TouchableOpacity>
 
-          {/* My Workouts + Exercise Library */}
+          {/* My Workouts, Workout History, Exercise Library, Profile */}
           {drawerRouteItems.map((item) => {
             const isActive = activeRoute === item.route;
             return (
               <TouchableOpacity
                 key={item.key}
                 style={[styles.menuItem, isActive && { backgroundColor: theme.background.secondary }]}
-                onPress={() => navigation.navigate(item.route)}
+                onPress={item.route === 'Workouts' ? handleMyWorkoutsPress : () => navigation.navigate(item.route)}
               >
                 <Text style={[styles.menuItemText, { color: theme.text.primary }, isActive && styles.menuItemTextActive]}>
                   {item.label}
