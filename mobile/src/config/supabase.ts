@@ -54,14 +54,17 @@ const shouldDetectSessionInUrl = (): boolean => {
   return params.has('code') || window.location.hash.includes('access_token');
 };
 
+/** True when Supabase sent the user here from an expired or used email link. */
+export const authLinkError: boolean =
+  Platform.OS === 'web' &&
+  typeof window !== 'undefined' &&
+  /[?&#]error_code=/.test(window.location.href);
+
 /**
  * True when the page was opened from an email link, whether or not the link
  * turns out to be valid. Read before Supabase removes the parameters.
  */
-export const openedFromAuthLink: boolean =
-  Platform.OS === 'web' &&
-  typeof window !== 'undefined' &&
-  (shouldDetectSessionInUrl() || /[?&#]error_code=/.test(window.location.href));
+export const openedFromAuthLink: boolean = authLinkError || shouldDetectSessionInUrl();
 
 /**
  * Where password reset emails lead. Supabase only accepts addresses on its
