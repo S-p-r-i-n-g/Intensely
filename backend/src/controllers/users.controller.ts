@@ -99,14 +99,14 @@ export class UsersController {
         return;
       }
 
-      // Get optional data from body if provided, otherwise use data from JWT
-      const { email, firstName, lastName, avatarUrl } = req.body || {};
+      // The email only comes from the verified token, never from the request body
+      const { firstName, lastName, avatarUrl } = req.body || {};
 
       // Upsert user - create if doesn't exist, update if exists
       const user = await prisma.user.upsert({
         where: { id: req.user.id },
         update: {
-          email: email || req.user.email,
+          email: req.user.email,
           ...(firstName !== undefined && { firstName }),
           ...(lastName !== undefined && { lastName }),
           ...(avatarUrl !== undefined && { avatarUrl }),
@@ -114,7 +114,7 @@ export class UsersController {
         },
         create: {
           id: req.user.id,
-          email: email || req.user.email || '',
+          email: req.user.email || '',
           firstName: firstName || null,
           lastName: lastName || null,
           avatarUrl: avatarUrl || null,
