@@ -15,7 +15,8 @@ import { RouteProp } from '@react-navigation/native';
 import { HomeStackParamList } from '../../navigation/types';
 import axios from 'axios';
 import { workoutsApi, sessionsApi } from '../../api';
-import type { Workout, Circuit, CircuitExercise } from '../../types/api';
+import type { Workout, CompletedWorkout } from '../../types/api';
+import { createUuid } from '../../utils/uuid';
 import { useTheme } from '../../theme';
 import { colors, spacing, borderRadius } from '../../tokens';
 
@@ -33,7 +34,6 @@ const WorkoutExecutionScreen = () => {
 
   // Workout data
   const [workout, setWorkout] = useState<Workout | null>(null);
-  const [sessionId, setSessionId] = useState<string | null>(null);
 
   // Progress tracking
   const [currentCircuitIndex, setCurrentCircuitIndex] = useState(0);
@@ -46,6 +46,12 @@ const WorkoutExecutionScreen = () => {
   const [isPaused, setIsPaused] = useState(false);
   const [totalElapsedTime, setTotalElapsedTime] = useState(0);
   const [showQuitModal, setShowQuitModal] = useState(false);
+
+  // Saving the finished workout
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const startedAtRef = useRef(new Date().toISOString());
+  const completedWorkoutRef = useRef<CompletedWorkout | null>(null);
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const elapsedTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -98,22 +104,11 @@ const WorkoutExecutionScreen = () => {
       const workoutData = response.data;
       setWorkout(workoutData);
 
-      // Initialize first interval before starting session so workout runs
-      // regardless of whether session tracking succeeds
+      startedAtRef.current = new Date().toISOString();
       setTimeRemaining(workoutData.intervalSeconds);
       setIntervalType('work');
       shouldAutoProgressRef.current = true;
       startElapsedTimer();
-
-      // Start session tracking in the background — non-blocking
-      sessionsApi.start(workoutData.id)
-        .then((sessionResponse) => {
-          setSessionId(sessionResponse.data.sessionId);
-        })
-        .catch((sessionError: unknown) => {
-          // Session tracking failure is non-fatal; workout continues
-          console.warn('Session tracking unavailable:', sessionError instanceof Error ? sessionError.message : sessionError);
-        });
     } catch (error: unknown) {
       const status = axios.isAxiosError(error) ? error.response?.status : undefined;
       const serverMessage = axios.isAxiosError(error) ? error.response?.data?.message : undefined;
@@ -230,30 +225,55 @@ const WorkoutExecutionScreen = () => {
     }
   };
 
-  const completeWorkout = async () => {
+  const completeWorkout = () => {
+    // Finishing twice (e.g. a double tap on Skip) must not save twice
+    if (!workout || completedWorkoutRef.current) return;
+
     stopTimer();
+    shouldAutoProgressRef.current = false;
+    setShowQuitModal(false);
 
-    if (!sessionId) {
-      Alert.alert('Error', 'Session not found');
-      navigation.goBack();
-      return;
-    }
+    const circuits = workout.circuits ?? [];
+    const exercisesPerSet = circuits.reduce((sum, circuit) => sum + circuit.exercises.length, 0);
 
+    completedWorkoutRef.current = {
+      id: createUuid(),
+      workout,
+      startedAt: startedAtRef.current,
+      completedAt: new Date().toISOString(),
+      durationSeconds: totalElapsedTime,
+      circuitsCompleted: circuits.length,
+      totalExercisesCompleted: exercisesPerSet * workout.setsPerCircuit,
+    };
+
+    saveCompletedWorkout();
+  };
+
+  const saveCompletedWorkout = async () => {
+    const completed = completedWorkoutRef.current;
+    if (!completed) return;
+
+    setIsSaving(true);
     try {
-      await sessionsApi.complete(sessionId, {
-        durationSeconds: totalElapsedTime,
-        caloriesBurned: workout?.estimatedCalories,
-      });
+      await sessionsApi.saveCompleted(completed);
 
+      setSaveFailed(false);
       navigation.replace('WorkoutComplete', {
-        sessionId,
-        durationSeconds: totalElapsedTime,
-        caloriesBurned: workout?.estimatedCalories,
+        sessionId: completed.id,
+        durationSeconds: completed.durationSeconds,
+        caloriesBurned: completed.workout.estimatedCalories,
       });
     } catch (error: unknown) {
-      console.error('Failed to complete workout:', error);
-      Alert.alert('Error', 'Could not save workout completion');
+      console.error('Failed to save completed workout:', error);
+      // A modal, not Alert.alert, which does nothing on web
+      setSaveFailed(true);
+      setIsSaving(false);
     }
+  };
+
+  const leaveWithoutSaving = () => {
+    setSaveFailed(false);
+    navigation.popToTop();
   };
 
   const handleQuit = () => {
@@ -265,13 +285,6 @@ const WorkoutExecutionScreen = () => {
     console.log('Confirm quit pressed');
     setShowQuitModal(false);
     stopTimer();
-
-    // Try to cancel session, but don't block navigation on failure
-    if (sessionId) {
-      sessionsApi.cancel(sessionId).catch((error) => {
-        console.warn('Failed to cancel session (session may not exist):', error.message);
-      });
-    }
 
     console.log('Navigating back to home');
     // Use popToTop to go back to the root of the stack (HomeMain)
@@ -324,6 +337,7 @@ const WorkoutExecutionScreen = () => {
         <Button
           variant="ghost"
           onPress={handleQuit}
+          disabled={isSaving}
           style={styles.quitButton}
           textStyle={styles.quitButtonText}
         >
@@ -384,7 +398,7 @@ const WorkoutExecutionScreen = () => {
         <Button
           variant="secondary"
           onPress={moveToPreviousExercise}
-          disabled={currentCircuitIndex === 0 && currentSetIndex === 0 && currentExerciseIndex === 0}
+          disabled={isSaving || (currentCircuitIndex === 0 && currentSetIndex === 0 && currentExerciseIndex === 0)}
           style={{ flex: 1 }}
         >
           ← Previous
@@ -393,6 +407,7 @@ const WorkoutExecutionScreen = () => {
         <Button
           variant="primary"
           onPress={togglePause}
+          disabled={isSaving}
           style={{ flex: 1.5 }}
         >
           {isPaused ? '▶ Resume' : '⏸ Pause'}
@@ -401,6 +416,7 @@ const WorkoutExecutionScreen = () => {
         <Button
           variant="secondary"
           onPress={moveToNextInterval}
+          disabled={isSaving}
           style={{ flex: 1 }}
         >
           Skip →
@@ -434,6 +450,41 @@ const WorkoutExecutionScreen = () => {
                 style={[styles.modalButton, styles.modalQuitButton]}
               >
                 Quit
+              </Button>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Save Failed Modal */}
+      <Modal
+        visible={saveFailed}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => {}}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, { backgroundColor: theme.background.elevated }]}>
+            <Text style={styles.modalTitle} color="primary">Workout Not Saved</Text>
+            <Text style={styles.modalMessage} color="secondary">
+              You finished, but we could not save your workout. Check your connection and try again.
+            </Text>
+            <View style={styles.modalButtons}>
+              <Button
+                variant="secondary"
+                onPress={leaveWithoutSaving}
+                disabled={isSaving}
+                style={styles.modalButton}
+              >
+                Leave
+              </Button>
+              <Button
+                variant="primary"
+                onPress={saveCompletedWorkout}
+                loading={isSaving}
+                style={styles.modalButton}
+              >
+                Try Again
               </Button>
             </View>
           </View>

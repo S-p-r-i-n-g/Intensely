@@ -183,6 +183,16 @@ export interface ActiveSession {
 }
 
 // Workout History Types
+export interface CompletedWorkout {
+  id: string;
+  workout: Workout;
+  startedAt: string;
+  completedAt: string;
+  durationSeconds: number;
+  circuitsCompleted: number;
+  totalExercisesCompleted: number;
+}
+
 export interface WorkoutHistory {
   id: string;
   userId: string;

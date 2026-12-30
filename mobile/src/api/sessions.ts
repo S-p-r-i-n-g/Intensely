@@ -1,13 +1,53 @@
-import { getErrorMessage } from '../utils/errors';
 import { apiClient } from './client';
-import { ApiResponse, WorkoutSession, ActiveSession, WorkoutHistory } from '../types/api';
+import { usersApi } from './users';
+import { supabase } from '../config/supabase';
+import {
+  ApiResponse,
+  WorkoutSession,
+  ActiveSession,
+  WorkoutHistory,
+  CompletedWorkout,
+} from '../types/api';
 
 /**
  * Workout Session API Service
- * Handles live workout session tracking
+ *
+ * `saveCompleted` writes to Supabase directly and is what the app uses.
+ * The other methods call the Express backend, which is not deployed.
  */
 
 export const sessionsApi = {
+  /**
+   * Save a finished workout to the signed-in user's history.
+   * Throws if it could not be saved. Safe to retry with the same `id`:
+   * a repeat overwrites the row instead of adding a second one.
+   */
+  saveCompleted: async (completed: CompletedWorkout): Promise<void> => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.user) {
+      throw new Error('User not authenticated');
+    }
+
+    // workout_history.user_id references public.users, so that row must exist
+    await usersApi.sync();
+
+    const { error } = await supabase.from('workout_history').upsert({
+      id: completed.id,
+      user_id: session.user.id,
+      workout_id: completed.workout.id,
+      workout_snapshot: completed.workout,
+      started_at: completed.startedAt,
+      completed_at: completed.completedAt,
+      duration_seconds: completed.durationSeconds,
+      circuits_completed: completed.circuitsCompleted,
+      total_exercises_completed: completed.totalExercisesCompleted,
+      completion_percentage: 100,
+      estimated_calories_burned: completed.workout.estimatedCalories ?? null,
+    });
+
+    if (error) throw new Error(error.message);
+  },
+
   /**
    * Start a new workout session
    */
