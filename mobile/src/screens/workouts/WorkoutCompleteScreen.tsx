@@ -10,7 +10,8 @@ import {
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RouteProp } from '@react-navigation/native';
-import { HomeStackParamList } from '../../navigation/types';
+import type { DrawerNavigationProp } from '@react-navigation/drawer';
+import { DrawerParamList, HomeStackParamList } from '../../navigation/types';
 import { useTheme } from '../../theme';
 import { colors, spacing, borderRadius } from '../../tokens';
 
@@ -23,6 +24,15 @@ const WorkoutCompleteScreen = () => {
   const { theme } = useTheme();
 
   const { durationSeconds, caloriesBurned } = route.params;
+
+  // This screen is in both the Home and Workouts stacks, and only the Home stack
+  // has HomeMain. Clear this stack, then switch to Home through the drawer.
+  const goHome = () => {
+    navigation.popToTop();
+    navigation
+      .getParent<DrawerNavigationProp<DrawerParamList>>()
+      ?.navigate('Home', { screen: 'HomeMain' });
+  };
 
   const formatDuration = (seconds: number): string => {
     const mins = Math.floor(seconds / 60);
@@ -70,17 +80,14 @@ const WorkoutCompleteScreen = () => {
         <View style={styles.buttonContainer}>
           <TouchableOpacity
             style={[styles.secondaryButton, { backgroundColor: theme.background.secondary }]}
-            onPress={() => navigation.navigate('HomeMain')}
+            onPress={goHome}
           >
             <Text style={[styles.secondaryButtonText, { color: theme.text.primary }]}>Done</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={styles.primaryButton}
-            onPress={() => {
-              // Navigate back to home and allow starting another workout
-              navigation.navigate('HomeMain');
-            }}
+            onPress={goHome}
           >
             <Text style={styles.primaryButtonText}>Start Another</Text>
           </TouchableOpacity>
