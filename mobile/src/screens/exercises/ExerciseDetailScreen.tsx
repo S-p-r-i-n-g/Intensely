@@ -1,21 +1,21 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   View,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
-  Alert,
   Linking,
   Platform,
   Modal,
 } from 'react-native';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RouteProp } from '@react-navigation/native';
 import { ExercisesStackParamList } from '../../navigation/types';
 import { exercisesApi, favoritesApi } from '../../api';
-import type { Exercise, FavoriteExercise } from '../../types/api';
+import type { Exercise } from '../../types/api';
+import { showAlert } from '../../utils/alert';
 import { useTheme } from '../../theme';
 import { colors, spacing, borderRadius } from '../../tokens';
 import { Text } from '../../components/ui';
@@ -58,19 +58,22 @@ const ExerciseDetailScreen = () => {
   const [isTogglingFavorite, setIsTogglingFavorite] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
 
-  useEffect(() => {
-    loadExercise();
-  }, [route.params.exerciseId]);
+  // On focus, so the screen is up to date after editing
+  useFocusEffect(
+    useCallback(() => {
+      loadExercise();
+    }, [route.params.exerciseId])
+  );
 
   const loadExercise = async () => {
     try {
       setIsLoading(true);
-      const response = await exercisesApi.getById(route.params.exerciseId);
-      setExercise(response.data);
-      checkIfFavorite(response.data.id);
+      const loaded = await exercisesApi.getById(route.params.exerciseId);
+      setExercise(loaded);
+      checkIfFavorite(loaded.id);
     } catch (error: unknown) {
       console.error('Failed to load exercise:', error);
-      Alert.alert('Error', 'Could not load exercise details.');
+      showAlert('Error', 'Could not load exercise details.');
       navigation.goBack();
     } finally {
       setIsLoading(false);
@@ -79,12 +82,8 @@ const ExerciseDetailScreen = () => {
 
   const checkIfFavorite = async (exerciseId: string) => {
     try {
-      const response = await favoritesApi.getFavoriteExercises();
-      // Handle both snake_case and camelCase
-      const isFav = response.data.some((fav: FavoriteExercise) =>
-        fav.exerciseId === exerciseId
-      );
-      setIsFavorite(isFav);
+      const favoriteIds = await favoritesApi.getExerciseIds();
+      setIsFavorite(favoriteIds.includes(exerciseId));
     } catch (error) {
       console.error('Failed to check favorite status:', error);
     }
@@ -105,7 +104,7 @@ const ExerciseDetailScreen = () => {
       }
     } catch (error: unknown) {
       console.error('Failed to toggle favorite:', error);
-      Alert.alert('Error', 'Could not update favorite status.');
+      showAlert('Error', 'Could not update favorite status.');
     } finally {
       setIsTogglingFavorite(false);
     }
@@ -115,7 +114,7 @@ const ExerciseDetailScreen = () => {
     if (exercise?.videoUrl) {
       Linking.openURL(exercise.videoUrl).catch((err) => {
         console.error('Failed to open video:', err);
-        Alert.alert('Error', 'Could not open video.');
+        showAlert('Error', 'Could not open video.');
       });
     }
   };
@@ -138,7 +137,7 @@ const ExerciseDetailScreen = () => {
       navigation.goBack();
     } catch (error) {
       console.error('Failed to delete exercise:', error);
-      Alert.alert('Error', 'Failed to delete exercise.');
+      showAlert('Error', 'Failed to delete exercise.');
       setIsLoading(false);
     }
   };
@@ -150,7 +149,7 @@ const ExerciseDetailScreen = () => {
   const handleVerify = async () => {
     if (!exercise) return;
 
-    Alert.alert(
+    showAlert(
       'Verify Exercise',
       'This will promote this exercise to the public library. Everyone will be able to see and use it.',
       [
@@ -162,11 +161,11 @@ const ExerciseDetailScreen = () => {
             try {
               setIsLoading(true);
               await exercisesApi.verify(exercise.id);
-              Alert.alert('Success', 'Exercise verified successfully!');
+              showAlert('Success', 'Exercise verified successfully!');
               loadExercise(); // Reload to show updated state
             } catch (error) {
               console.error('Failed to verify exercise:', error);
-              Alert.alert('Error', 'Failed to verify exercise.');
+              showAlert('Error', 'Failed to verify exercise.');
             } finally {
               setIsLoading(false);
             }
@@ -193,13 +192,12 @@ const ExerciseDetailScreen = () => {
   const tips = Array.isArray(exercise.tips) ? exercise.tips : [];
   const commonMistakes = Array.isArray(exercise.commonMistakes) ? exercise.commonMistakes : [];
 
-  // Check permissions - handle both snake_case and camelCase
-  const exerciseCreatedBy = exercise.createdBy;
-  const isOwner = user && exerciseCreatedBy === user.id;
-  const isUserAdmin = user && isAdmin(user.id);
-  const canEdit = isOwner || isUserAdmin;
-
-  const exerciseIsVerified = exercise.isVerified ?? true;
+  // The database enforces the same rules: owners can change an exercise until it
+  // is verified, and admins can always change it
+  const exerciseIsVerified = exercise.isVerified;
+  const isOwner = !!user && exercise.createdBy === user.id;
+  const isUserAdmin = isAdmin(user?.id);
+  const canEdit = isUserAdmin || (isOwner && !exerciseIsVerified);
 
   return (
     <>
@@ -216,7 +214,7 @@ const ExerciseDetailScreen = () => {
             <View style={styles.actionButtons}>
               {/* Verify Button - Admin only, for unverified exercises */}
               {isUserAdmin && !exerciseIsVerified && (
-                <TouchableOpacity onPress={handleVerify} style={styles.iconButton}>
+                <TouchableOpacity onPress={handleVerify} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="Verify exercise">
                   <CheckBadgeIcon size={24} color={colors.success[500]} />
                 </TouchableOpacity>
               )}
@@ -224,10 +222,10 @@ const ExerciseDetailScreen = () => {
               {/* Edit/Delete Actions for Owner or Admin */}
               {canEdit && (
                 <>
-                  <TouchableOpacity onPress={handleEdit} style={styles.iconButton}>
+                  <TouchableOpacity onPress={handleEdit} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="Edit exercise">
                     <PencilSquareIcon size={24} color={theme.text.secondary} />
                   </TouchableOpacity>
-                  <TouchableOpacity onPress={handleDelete} style={styles.iconButton}>
+                  <TouchableOpacity onPress={handleDelete} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="Delete exercise">
                     <TrashIcon size={24} color={colors.error[500]} />
                   </TouchableOpacity>
                 </>
@@ -238,6 +236,8 @@ const ExerciseDetailScreen = () => {
                 onPress={toggleFavorite}
                 disabled={isTogglingFavorite}
                 style={styles.favoriteButton}
+                accessibilityRole="button"
+                accessibilityLabel={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
               >
                 {isFavorite ? (
                   <HeartIconSolid size={28} color={colors.primary[500]} />

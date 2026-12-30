@@ -7,11 +7,6 @@ import Constants from 'expo-constants';
 // Get values from Expo Constants (set via app.config.js from Vercel env vars)
 const expoExtra = Constants.expoConfig?.extra || {};
 
-// Backend API URL (currently not deployed, using Supabase directly)
-export const API_URL = __DEV__
-  ? 'http://localhost:3000/api'  // Development
-  : 'https://your-production-api.com/api';  // Production (placeholder - not deployed yet)
-
 // Supabase Configuration - from Expo Constants
 export const SUPABASE_URL = expoExtra.EXPO_PUBLIC_SUPABASE_URL || process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://cfmgxtnnluoyxazxmixw.supabase.co';
 export const SUPABASE_ANON_KEY = expoExtra.EXPO_PUBLIC_SUPABASE_ANON_KEY || process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || '';
@@ -20,13 +15,17 @@ export const SUPABASE_ANON_KEY = expoExtra.EXPO_PUBLIC_SUPABASE_ANON_KEY || proc
 export const APP_NAME = 'Intensely';
 export const APP_VERSION = '1.0.0';
 
+// Supabase enforces its own minimum too (Authentication settings)
+export const MIN_PASSWORD_LENGTH = 8;
+
 // Feature Flags
 export const FEATURES = {
   enableDebugMode: __DEV__,
   enableAnalytics: !__DEV__,
 };
 
-// Admin Configuration
+// Admin Configuration. This only decides which buttons to show: the database
+// checks its own list (private.admins), so keep the two in step.
 export const ADMIN_USER_IDS = [
   '78a1424f-d85d-4898-81c3-3704d53c1cfb', // Your admin user ID
 ];

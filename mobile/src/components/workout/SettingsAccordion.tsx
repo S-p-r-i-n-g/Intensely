@@ -40,13 +40,15 @@ export const SettingsAccordion: React.FC<SettingsAccordionProps> = ({
 }) => {
   const { theme } = useTheme();
   const animation = useSharedValue(isOpen ? 1 : 0);
+  // Real height of the content, so nothing is cut off. maxHeight until measured.
+  const contentHeight = useSharedValue(maxHeight);
 
   useEffect(() => {
     animation.value = withTiming(isOpen ? 1 : 0, { duration: 300 });
   }, [isOpen, animation]);
 
   const bodyStyle = useAnimatedStyle(() => ({
-    height: interpolate(animation.value, [0, 1], [0, maxHeight]),
+    height: interpolate(animation.value, [0, 1], [0, contentHeight.value]),
     opacity: animation.value,
     overflow: 'hidden',
   }));
@@ -80,7 +82,12 @@ export const SettingsAccordion: React.FC<SettingsAccordionProps> = ({
       </TouchableOpacity>
 
       <Animated.View style={[styles.body, bodyStyle]}>
-        <View style={[styles.bodyContent, { backgroundColor: theme.background.secondary }]}>
+        <View
+          style={[styles.bodyContent, { backgroundColor: theme.background.secondary }]}
+          onLayout={(event) => {
+            contentHeight.value = event.nativeEvent.layout.height;
+          }}
+        >
           {children}
         </View>
       </Animated.View>

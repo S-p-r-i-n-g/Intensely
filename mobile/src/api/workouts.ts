@@ -1,6 +1,9 @@
 import { getErrorCode, getErrorMessage } from '../utils/errors';
 import { supabase } from '../config/supabase';
 import { ApiResponse, Workout } from '../types/api';
+import { createUuid } from '../utils/uuid';
+import { getWorkoutSeconds } from '../utils/workoutTiming';
+import { DbExerciseRow, mapDbExercise } from './mappers';
 
 /**
  * Workout API Service
@@ -19,6 +22,8 @@ interface DbWorkoutRow {
   interval_seconds: number;
   rest_seconds: number;
   sets_per_circuit: number;
+  warm_up_seconds?: number;
+  cool_down_seconds?: number;
   estimated_duration_minutes?: number;
   estimated_calories?: number;
   difficulty_level?: string;
@@ -35,34 +40,8 @@ interface DbCircuitExerciseRow {
   exercise_order: number;
   reps?: number;
   duration_seconds?: number;
-  exercises: {
-    id: string;
-    name: string;
-    slug: string;
-    primary_category: string;
-    difficulty: string;
-    primary_muscles: string[];
-    secondary_muscles: string[];
-    equipment: string[];
-    hict_suitable: boolean;
-    small_space: boolean;
-    quiet: boolean;
-    cardio_intensive: boolean;
-    strength_focus: boolean;
-    mobility_focus: boolean;
-    minimal_transition: boolean;
-    beginner_friendly: boolean;
-    is_verified: boolean;
-    movement_pattern?: string;
-    mechanic?: string;
-    description?: string;
-    instructions: string[];
-    tips: string[];
-    thumbnail_url?: string;
-    default_reps?: number;
-    default_duration_seconds?: number;
-    calories_per_minute?: number;
-  };
+  // Null when the access rules hide the exercise from this user
+  exercises: DbExerciseRow | null;
 }
 
 interface DbCircuitRow {
@@ -91,6 +70,8 @@ const mapDbWorkout = (row: DbWorkoutRow): Workout => ({
   intervalSeconds: row.interval_seconds,
   restSeconds: row.rest_seconds,
   setsPerCircuit: row.sets_per_circuit,
+  warmUpSeconds: row.warm_up_seconds ?? 0,
+  coolDownSeconds: row.cool_down_seconds ?? 0,
   estimatedDurationMinutes: row.estimated_duration_minutes,
   estimatedCalories: row.estimated_calories,
   difficultyLevel: row.difficulty_level,
@@ -110,6 +91,8 @@ export interface WorkoutInput {
   intervalSeconds: number;
   restSeconds: number;
   sets: number;
+  warmUpSeconds: number;
+  coolDownSeconds: number;
   difficulty?: string;
 }
 
@@ -125,9 +108,19 @@ const buildWorkoutColumns = (data: WorkoutInput) => {
     rest_seconds: data.restSeconds,
     sets_per_circuit: data.sets,
     estimated_duration_minutes: Math.ceil(
-      (totalCircuits * exercisesPerCircuit * data.intervalSeconds * data.sets +
-       totalCircuits * data.restSeconds * data.sets) / 60
+      getWorkoutSeconds({
+        exercisesPerCircuit: data.circuits.map((circuit) => circuit.exercises.length),
+        sets: data.sets,
+        workSeconds: data.intervalSeconds,
+        restSeconds: data.restSeconds,
+        warmUpSeconds: data.warmUpSeconds,
+        coolDownSeconds: data.coolDownSeconds,
+      }) / 60
     ),
+    // Left out when unused, so saving still works on a database that does not
+    // have these columns yet
+    ...(data.warmUpSeconds > 0 && { warm_up_seconds: data.warmUpSeconds }),
+    ...(data.coolDownSeconds > 0 && { cool_down_seconds: data.coolDownSeconds }),
     ...(data.difficulty && { difficulty_level: data.difficulty }),
     updated_at: new Date().toISOString(),
   };
@@ -135,7 +128,7 @@ const buildWorkoutColumns = (data: WorkoutInput) => {
 
 const insertCircuits = async (workoutId: string, data: WorkoutInput): Promise<void> => {
   const circuits = data.circuits.map((circuit, index) => ({
-    id: crypto.randomUUID(),
+    id: createUuid(),
     workout_id: workoutId,
     circuit_order: index,
     interval_seconds: circuit.intervalSeconds || data.intervalSeconds,
@@ -147,7 +140,7 @@ const insertCircuits = async (workoutId: string, data: WorkoutInput): Promise<vo
 
   const circuitExercises = data.circuits.flatMap((circuit, index) =>
     circuit.exercises.map((exerciseId, order) => ({
-      id: crypto.randomUUID(),
+      id: createUuid(),
       circuit_id: circuits[index].id,
       exercise_id: exerciseId,
       exercise_order: order,
@@ -165,164 +158,113 @@ const getSaveErrorMessage = (error: unknown, name: string): string =>
 
 export const workoutsApi = {
   /**
-   * Get all workouts
+   * Get all workouts. Throws on failure.
    */
   getAll: async (params?: {
     difficulty?: string;
     isPublic?: boolean;
   }): Promise<ApiResponse<Workout[]>> => {
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      const user = session?.user;
+    const { data: { session } } = await supabase.auth.getSession();
+    const user = session?.user;
 
-      let query = supabase.from('workouts').select('*').is('deleted_at', null);
+    let query = supabase.from('workouts').select('*').is('deleted_at', null);
 
-      // Filter by difficulty if provided
-      if (params?.difficulty) {
-        query = query.eq('difficulty_level', params.difficulty);
-      }
-
-      // Filter by public/private
-      if (params?.isPublic !== undefined) {
-        query = query.eq('is_public', params.isPublic);
-      } else if (user) {
-        // If no isPublic filter, show public workouts OR user's own workouts
-        query = query.or(`is_public.eq.true,created_by.eq.${user.id}`);
-      } else {
-        // Not authenticated, only show public workouts
-        query = query.eq('is_public', true);
-      }
-
-      const { data, error } = await query;
-
-      if (error) throw error;
-
-      return {
-        data: (data || []).map(row => mapDbWorkout(row as unknown as DbWorkoutRow)),
-        status: 200,
-        message: 'Success'
-      };
-    } catch (error: unknown) {
-      return {
-        data: [],
-        status: 500,
-        message: getErrorMessage(error)
-      };
+    // Filter by difficulty if provided
+    if (params?.difficulty) {
+      query = query.eq('difficulty_level', params.difficulty);
     }
+
+    // Filter by public/private
+    if (params?.isPublic !== undefined) {
+      query = query.eq('is_public', params.isPublic);
+    } else if (user) {
+      // If no isPublic filter, show public workouts OR user's own workouts
+      query = query.or(`is_public.eq.true,created_by.eq.${user.id}`);
+    } else {
+      // Not authenticated, only show public workouts
+      query = query.eq('is_public', true);
+    }
+
+    const { data, error } = await query;
+
+    if (error) throw error;
+
+    return {
+      data: (data || []).map(row => mapDbWorkout(row as unknown as DbWorkoutRow)),
+      status: 200,
+      message: 'Success'
+    };
   },
 
   /**
-   * Get a single workout by ID
+   * Get a single workout by ID. Throws on failure.
    */
   getById: async (id: string): Promise<ApiResponse<Workout>> => {
-    try {
-      const { data, error } = await supabase
-        .from('workouts')
-        .select('*')
-        .eq('id', id)
-        .is('deleted_at', null)
-        .single();
+    const { data, error } = await supabase
+      .from('workouts')
+      .select('*')
+      .eq('id', id)
+      .is('deleted_at', null)
+      .single();
 
-      if (error) throw error;
+    if (error) throw error;
 
-      return {
-        data: mapDbWorkout(data as unknown as DbWorkoutRow),
-        status: 200,
-        message: 'Success'
-      };
-    } catch (error: unknown) {
-      return {
-        data: {} as Workout,
-        status: 404,
-        message: getErrorMessage(error) || 'Workout not found'
-      };
-    }
+    return {
+      data: mapDbWorkout(data as unknown as DbWorkoutRow),
+      status: 200,
+      message: 'Success'
+    };
   },
 
   /**
    * Get a single workout by ID including nested circuits and exercises
-   * Used by WorkoutExecutionScreen which requires circuit data to run
+   * Throws on failure.
    */
   getByIdWithCircuits: async (id: string): Promise<ApiResponse<Workout>> => {
-    try {
-      const { data, error } = await supabase
-        .from('workouts')
-        .select(`
+    const { data, error } = await supabase
+      .from('workouts')
+      .select(`
+        *,
+        circuits (
           *,
-          circuits (
+          circuit_exercises (
             *,
-            circuit_exercises (
-              *,
-              exercises (*)
-            )
+            exercises (*)
           )
-        `)
-        .eq('id', id)
-        .is('deleted_at', null)
-        .single();
+        )
+      `)
+      .eq('id', id)
+      .is('deleted_at', null)
+      .single();
 
-      if (error) throw error;
+    if (error) throw error;
 
-      const row = data as unknown as DbWorkoutWithCircuitsRow;
-      const workout = mapDbWorkout(row);
+    const row = data as unknown as DbWorkoutWithCircuitsRow;
+    const workout = mapDbWorkout(row);
 
-      workout.circuits = (row.circuits || [])
-        .sort((a, b) => a.circuit_order - b.circuit_order)
-        .map((circuit) => ({
-          id: circuit.id,
-          workoutId: circuit.workout_id,
-          circuitOrder: circuit.circuit_order,
-          intervalSeconds: circuit.interval_seconds,
-          restSeconds: circuit.rest_seconds,
-          sets: circuit.sets,
-          exercises: (circuit.circuit_exercises || [])
-            .sort((a, b) => a.exercise_order - b.exercise_order)
-            .map((ce) => ({
-              id: ce.id,
-              circuitId: ce.circuit_id,
-              exerciseId: ce.exercise_id,
-              exerciseOrder: ce.exercise_order,
-              reps: ce.reps,
-              durationSeconds: ce.duration_seconds,
-              exercise: {
-                id: ce.exercises.id,
-                name: ce.exercises.name,
-                slug: ce.exercises.slug,
-                primaryCategory: ce.exercises.primary_category,
-                difficulty: ce.exercises.difficulty,
-                primaryMuscles: ce.exercises.primary_muscles || [],
-                secondaryMuscles: ce.exercises.secondary_muscles || [],
-                equipment: ce.exercises.equipment || [],
-                hictSuitable: ce.exercises.hict_suitable,
-                smallSpace: ce.exercises.small_space,
-                quiet: ce.exercises.quiet,
-                cardioIntensive: ce.exercises.cardio_intensive,
-                strengthFocus: ce.exercises.strength_focus,
-                mobilityFocus: ce.exercises.mobility_focus,
-                minimalTransition: ce.exercises.minimal_transition,
-                beginnerFriendly: ce.exercises.beginner_friendly,
-                isVerified: ce.exercises.is_verified,
-                movementPattern: ce.exercises.movement_pattern,
-                mechanic: ce.exercises.mechanic,
-                description: ce.exercises.description,
-                instructions: ce.exercises.instructions || [],
-                tips: ce.exercises.tips || [],
-                thumbnailUrl: ce.exercises.thumbnail_url,
-                defaultReps: ce.exercises.default_reps,
-                defaultDurationSeconds: ce.exercises.default_duration_seconds,
-                caloriesPerMinute: ce.exercises.calories_per_minute,
-              },
-            })),
-        }));
+    workout.circuits = (row.circuits || [])
+      .sort((a, b) => a.circuit_order - b.circuit_order)
+      .map((circuit) => ({
+        id: circuit.id,
+        workoutId: circuit.workout_id,
+        circuitOrder: circuit.circuit_order,
+        intervalSeconds: circuit.interval_seconds,
+        restSeconds: circuit.rest_seconds,
+        sets: circuit.sets,
+        exercises: (circuit.circuit_exercises || [])
+          .sort((a, b) => a.exercise_order - b.exercise_order)
+          .flatMap((ce) => ce.exercises ? [{
+            id: ce.id,
+            circuitId: ce.circuit_id,
+            exerciseId: ce.exercise_id,
+            exerciseOrder: ce.exercise_order,
+            reps: ce.reps,
+            durationSeconds: ce.duration_seconds,
+            exercise: mapDbExercise(ce.exercises),
+          }] : []),
+      }));
 
-      return { data: workout, status: 200, message: 'Success' };
-    } catch (error: unknown) {
-      return {
-        data: {} as Workout,
-        status: 404,
-        message: getErrorMessage(error) || 'Workout not found',
-      };
-    }
+    return { data: workout, status: 200, message: 'Success' };
   },
 
   /**
@@ -368,7 +310,7 @@ export const workoutsApi = {
         console.log('[Workouts] User created successfully');
       }
 
-      const workoutId = crypto.randomUUID();
+      const workoutId = createUuid();
       const { data: workout, error: workoutError } = await supabase
         .from('workouts')
         .insert({
@@ -444,9 +386,15 @@ export const workoutsApi = {
         throw new Error('This workout no longer exists. Go back to your workouts and open it again.');
       }
 
-      const newId = crypto.randomUUID();
+      const newId = createUuid();
       const now = new Date().toISOString();
-      const edited = { ...original, ...buildWorkoutColumns(data), id: newId, deleted_at: null };
+      const edited = {
+        ...original,
+        ...('warm_up_seconds' in original && { warm_up_seconds: 0, cool_down_seconds: 0 }),
+        ...buildWorkoutColumns(data),
+        id: newId,
+        deleted_at: null,
+      };
 
       // The name is unique per user even among deleted rows, so the hidden draft
       // and the retired original each carry a suffixed name.
@@ -549,35 +497,19 @@ export const workoutsApi = {
   },
 
   /**
-   * Delete a workout (soft delete)
+   * Delete a workout (soft delete). Throws on failure.
    */
-  delete: async (id: string): Promise<ApiResponse<void>> => {
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      const user = session?.user;
-      if (!user) {
-        throw new Error('User not authenticated');
-      }
+  delete: async (id: string): Promise<void> => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.user) throw new Error('User not authenticated');
 
-      const { error } = await supabase
-        .from('workouts')
-        .update({ deleted_at: new Date().toISOString() })
-        .eq('id', id)
-        .eq('created_by', user.id); // Only allow deleting own workouts
-
-      if (error) throw error;
-
-      return {
-        data: undefined,
-        status: 200,
-        message: 'Workout deleted successfully'
-      };
-    } catch (error: unknown) {
-      return {
-        data: undefined,
-        status: 500,
-        message: getErrorMessage(error)
-      };
-    }
+    const { error } = await supabase
+      .from('workouts')
+      .update({ deleted_at: new Date().toISOString() })
+      .eq('id', id)
+      .eq('created_by', session.user.id) // Only allow deleting own workouts
+      .select('id')
+      .single();
+    if (error) throw error;
   },
 };

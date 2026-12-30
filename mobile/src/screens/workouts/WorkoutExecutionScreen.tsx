@@ -2,7 +2,6 @@ import React, { useEffect, useState, useRef, useCallback } from 'react';
 import {
   View,
   StyleSheet,
-  Alert,
   Dimensions,
   Platform,
   Modal,
@@ -13,11 +12,12 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RouteProp } from '@react-navigation/native';
 import { HomeStackParamList } from '../../navigation/types';
-import axios from 'axios';
 import { workoutsApi, sessionsApi } from '../../api';
 import type { Workout, CompletedWorkout } from '../../types/api';
 import { createUuid } from '../../utils/uuid';
 import { withTimeout } from '../../utils/timeout';
+import { showAlert } from '../../utils/alert';
+import { CIRCUIT_REST_SECONDS } from '../../utils/workoutTiming';
 import { useTheme } from '../../theme';
 import { colors, spacing, borderRadius } from '../../tokens';
 
@@ -29,7 +29,15 @@ const { width } = Dimensions.get('window');
 // The controls are disabled while saving, so a save must never wait forever
 const SAVE_TIMEOUT_MS = 15000;
 
-type IntervalType = 'work' | 'rest' | 'circuitRest';
+type IntervalType = 'warmUp' | 'work' | 'rest' | 'circuitRest' | 'coolDown';
+
+const INTERVAL_LABELS: Record<IntervalType, string> = {
+  warmUp: 'WARM UP',
+  work: 'WORK',
+  rest: 'REST',
+  circuitRest: 'CIRCUIT REST',
+  coolDown: 'COOL DOWN',
+};
 
 const WorkoutExecutionScreen = () => {
   const navigation = useNavigation<NavigationProp>();
@@ -57,8 +65,8 @@ const WorkoutExecutionScreen = () => {
   const startedAtRef = useRef(new Date().toISOString());
   const completedWorkoutRef = useRef<CompletedWorkout | null>(null);
 
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
-  const elapsedTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const elapsedTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const shouldAutoProgressRef = useRef(true);
 
   useEffect(() => {
@@ -106,22 +114,19 @@ const WorkoutExecutionScreen = () => {
       shouldAutoProgressRef.current = false; // Prevent auto-start during load
       const response = await workoutsApi.getByIdWithCircuits(route.params.workoutId);
       const workoutData = response.data;
+      if (!workoutData.circuits?.length || workoutData.circuits.some((c) => c.exercises.length === 0)) {
+        throw new Error('This workout has no exercises.');
+      }
       setWorkout(workoutData);
 
       startedAtRef.current = new Date().toISOString();
-      setTimeRemaining(workoutData.intervalSeconds);
-      setIntervalType('work');
+      setIntervalType(workoutData.warmUpSeconds > 0 ? 'warmUp' : 'work');
+      setTimeRemaining(workoutData.warmUpSeconds || workoutData.intervalSeconds);
       shouldAutoProgressRef.current = true;
       startElapsedTimer();
     } catch (error: unknown) {
-      const status = axios.isAxiosError(error) ? error.response?.status : undefined;
-      const serverMessage = axios.isAxiosError(error) ? error.response?.data?.message : undefined;
-      const errorMessage = status === 401
-        ? 'You must be signed in to start a workout.'
-        : serverMessage || 'Could not load workout. Please try again.';
-
       console.error('Failed to load workout:', error);
-      Alert.alert('Error', errorMessage);
+      showAlert('Error', 'Could not load this workout. Please try again.');
       navigation.goBack();
     }
   };
@@ -160,8 +165,10 @@ const WorkoutExecutionScreen = () => {
     } else if (intervalType === 'rest') {
       // After rest, move to next set or circuit
       moveToNextSet();
-    } else if (intervalType === 'circuitRest') {
-      // After circuit rest, start next circuit
+    } else if (intervalType === 'coolDown') {
+      completeWorkout();
+    } else {
+      // After the warm-up or a circuit rest, start the circuit
       setIntervalType('work');
       setTimeRemaining(workout.intervalSeconds);
     }
@@ -177,15 +184,19 @@ const WorkoutExecutionScreen = () => {
       const isLastCircuit = currentCircuitIndex === workout.circuits!.length - 1;
 
       if (isLastCircuit) {
-        completeWorkout();
-        return;
+        if (workout.coolDownSeconds > 0) {
+          setIntervalType('coolDown');
+          setTimeRemaining(workout.coolDownSeconds);
+        } else {
+          completeWorkout();
+        }
       } else {
         // Move to next circuit
         setCurrentCircuitIndex((prev) => prev + 1);
         setCurrentSetIndex(0);
         setCurrentExerciseIndex(0);
         setIntervalType('circuitRest');
-        setTimeRemaining(workout.circuitRestSeconds || 60);
+        setTimeRemaining(CIRCUIT_REST_SECONDS);
       }
     } else {
       // Move to next set, back to first exercise
@@ -321,11 +332,15 @@ const WorkoutExecutionScreen = () => {
   const currentCircuit = workout.circuits[currentCircuitIndex];
   const currentExercise = currentCircuit.exercises[currentExerciseIndex];
   const totalExercisesInCircuit = currentCircuit.exercises.length;
-  const totalExercises = workout.circuits.reduce((sum, c) => sum + c.exercises.length, 0) * workout.setsPerCircuit * workout.totalCircuits;
+  const totalExercises = workout.circuits.reduce((sum, c) => sum + c.exercises.length, 0) * workout.setsPerCircuit;
   const completedExercises =
-    (currentCircuitIndex * currentCircuit.exercises.length * workout.setsPerCircuit) +
-    (currentSetIndex * totalExercisesInCircuit) +
-    currentExerciseIndex;
+    workout.circuits
+      .slice(0, currentCircuitIndex)
+      .reduce((sum, c) => sum + c.exercises.length, 0) * workout.setsPerCircuit +
+    currentSetIndex * totalExercisesInCircuit +
+    currentExerciseIndex +
+    // The last exercise of the set is done once its rest or the cool-down starts
+    (intervalType === 'rest' || intervalType === 'coolDown' ? 1 : 0);
   const progressPercentage = (completedExercises / totalExercises) * 100;
 
   const formatTime = (seconds: number): string => {
@@ -368,7 +383,7 @@ const WorkoutExecutionScreen = () => {
       {/* Main Timer Display */}
       <View style={styles.timerContainer}>
         <Text style={styles.intervalLabel} color="tertiary">
-          {intervalType === 'work' ? 'WORK' : intervalType === 'rest' ? 'REST' : 'CIRCUIT REST'}
+          {INTERVAL_LABELS[intervalType]}
         </Text>
         <Text
           style={[styles.timerText, intervalType === 'work' ? styles.timerWork : styles.timerRest]}
@@ -381,14 +396,14 @@ const WorkoutExecutionScreen = () => {
       {/* Exercise Display */}
       <View style={styles.exerciseContainer}>
         <Text style={styles.exerciseTitle} color="primary">{currentExercise.exercise.name}</Text>
-        {currentExercise.exercise.instructions && (
+        {currentExercise.exercise.instructions.length > 0 && (
           <Text style={styles.exerciseInstructions} color="secondary">
-            {currentExercise.exercise.instructions}
+            {currentExercise.exercise.instructions.join('\n')}
           </Text>
         )}
-        {currentExercise.exercise.targetMuscleGroups && currentExercise.exercise.targetMuscleGroups.length > 0 && (
+        {currentExercise.exercise.primaryMuscles.length > 0 && (
           <View style={styles.muscleGroupsContainer}>
-            {currentExercise.exercise.targetMuscleGroups.map((muscle) => (
+            {currentExercise.exercise.primaryMuscles.map((muscle) => (
               <View key={muscle} style={styles.muscleTag}>
                 <Text style={styles.muscleTagText}>{muscle}</Text>
               </View>

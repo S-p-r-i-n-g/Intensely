@@ -16,6 +16,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ProfileStackParamList } from '../../navigation/types';
 import { useAuthStore } from '../../stores';
 import { usersApi } from '../../api';
+import { getErrorMessage } from '../../utils/errors';
 import { useTheme } from '../../theme';
 import { colors, spacing, borderRadius } from '../../tokens';
 
@@ -65,7 +66,7 @@ const EditProfileScreen = () => {
       setFeedback({ msg: 'Profile updated!', type: 'success' });
     } catch (error: unknown) {
       console.error('Failed to update profile:', error);
-      setFeedback({ msg: error.message || 'Could not update profile. Please try again.', type: 'error' });
+      setFeedback({ msg: getErrorMessage(error) || 'Could not update profile. Please try again.', type: 'error' });
     } finally {
       setIsSaving(false);
     }

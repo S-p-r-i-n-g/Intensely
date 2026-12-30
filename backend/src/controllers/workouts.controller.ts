@@ -13,8 +13,7 @@ export class WorkoutsController {
         difficulty,
         durationMinutes,
         circuits,
-        isPublic = false,
-        userId
+        isPublic = false
       } = req.body;
 
       // Validate required fields
@@ -45,7 +44,7 @@ export class WorkoutsController {
           restSeconds,
           setsPerCircuit,
           isPublic,
-          createdBy: userId || null
+          createdBy: req.user!.id
         }
       });
 
@@ -116,13 +115,17 @@ export class WorkoutsController {
       const {
         difficulty,
         isPublic,
-        userId,
         limit = '50',
         offset = '0'
       } = req.query;
 
+      // Public workouts, plus the signed-in user's own
       const where: any = {
-        deletedAt: null
+        deletedAt: null,
+        OR: [
+          { isPublic: true },
+          ...(req.user ? [{ createdBy: req.user.id }] : [])
+        ]
       };
 
       if (difficulty) {
@@ -131,10 +134,6 @@ export class WorkoutsController {
 
       if (isPublic !== undefined) {
         where.isPublic = isPublic === 'true';
-      }
-
-      if (userId) {
-        where.creatorId = userId;
       }
 
       const limitNum = Math.min(parseInt(limit as string) || 50, 100);
@@ -215,7 +214,11 @@ export class WorkoutsController {
         }
       });
 
-      if (!workout) {
+      if (
+        !workout ||
+        workout.deletedAt ||
+        (!workout.isPublic && workout.createdBy !== req.user?.id)
+      ) {
         res.status(404).json({
           error: 'Workout not found',
           message: `No workout found with ID: ${id}`
@@ -250,7 +253,8 @@ export class WorkoutsController {
         where: { id }
       });
 
-      if (!existing) {
+      // Same answer for "missing" and "not yours", so IDs can't be probed
+      if (!existing || existing.createdBy !== req.user!.id) {
         res.status(404).json({
           error: 'Workout not found',
           message: `No workout found with ID: ${id}`
@@ -308,7 +312,8 @@ export class WorkoutsController {
         where: { id }
       });
 
-      if (!existing) {
+      // Same answer for "missing" and "not yours", so IDs can't be probed
+      if (!existing || existing.createdBy !== req.user!.id) {
         res.status(404).json({
           error: 'Workout not found',
           message: `No workout found with ID: ${id}`

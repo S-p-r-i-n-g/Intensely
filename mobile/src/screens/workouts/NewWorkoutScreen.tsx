@@ -211,7 +211,6 @@ const NewWorkoutScreen = () => {
         setLoadError(null);
         setSaveError(null);
         const response = await workoutsApi.getByIdWithCircuits(route.params!.workoutId!);
-        if (response.status !== 200) throw new Error(response.message);
         const workout = response.data;
 
         // Build exercises map from workout circuits
@@ -248,8 +247,8 @@ const NewWorkoutScreen = () => {
             rest: workout.restSeconds || 60,
             circuits: workout.totalCircuits || 3,
             sets: workout.setsPerCircuit || 3,
-            warmUp: 0,
-            coolDown: 0,
+            warmUp: workout.warmUpSeconds,
+            coolDown: workout.coolDownSeconds,
           },
         });
       } catch (error) {
@@ -286,8 +285,8 @@ const NewWorkoutScreen = () => {
         settings: {
           work: route.params.workInterval ?? state.settings.work,
           rest: route.params.restInterval ?? state.settings.rest,
-          warmUp: state.settings.warmUp,
-          coolDown: state.settings.coolDown,
+          warmUp: route.params.warmUp ?? state.settings.warmUp,
+          coolDown: route.params.coolDown ?? state.settings.coolDown,
           circuits: route.params.circuits ?? state.settings.circuits,
           sets: route.params.setsPerCircuit ?? state.settings.sets,
         },
@@ -307,12 +306,7 @@ const NewWorkoutScreen = () => {
 
     const fetchExerciseMetadata = async () => {
       try {
-        const response = await exercisesApi.getAll({ limit: 500 });
-        // Handle both response formats: direct array or nested data
-        const data = response.data || {};
-        const exercises = Array.isArray(data)
-          ? data
-          : data.exercises || data.data || [];
+        const exercises = await exercisesApi.getAll();
         const newMetadata = new Map(exerciseMetadata);
         exercises.forEach((ex: Exercise) => {
           if (missingIds.includes(ex.id)) {
@@ -373,6 +367,8 @@ const NewWorkoutScreen = () => {
       setsPerCircuit: state.settings.sets,
       workInterval: state.settings.work,
       restInterval: state.settings.rest,
+      warmUp: state.settings.warmUp,
+      coolDown: state.settings.coolDown,
       isSynced: state.isSynced,
       exercisesJson: JSON.stringify(state.exercises),
     });
@@ -425,6 +421,8 @@ const NewWorkoutScreen = () => {
         intervalSeconds: state.settings.work,
         restSeconds: state.settings.rest,
         sets: state.settings.sets,
+        warmUpSeconds: state.settings.warmUp,
+        coolDownSeconds: state.settings.coolDown,
         difficulty: difficulty.level,
       };
 

@@ -20,7 +20,7 @@ type NavigationProp = NativeStackNavigationProp<AuthStackParamList, 'Login'>;
 const LoginScreen = () => {
   const navigation = useNavigation<NavigationProp>();
   const { theme } = useTheme();
-  const { signIn, isLoading } = useAuthStore();
+  const { signIn, isLoading, authLinkFailed } = useAuthStore();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState({ email: '', password: '', auth: '' });
@@ -42,7 +42,7 @@ const LoginScreen = () => {
     try {
       await signIn(email, password);
       // Navigation handled automatically by RootNavigator
-    } catch (error: unknown) {
+    } catch {
       // Show secure error message that doesn't reveal too much information
       setErrors(prev => ({
         ...prev,
@@ -80,9 +80,19 @@ const LoginScreen = () => {
               Log in to continue your fitness journey
             </Text>
 
+            {authLinkFailed && !errors.auth ? (
+              <View style={[styles.errorBanner, { backgroundColor: colors.error[50], borderColor: colors.error[100] }]}>
+                <Text style={{ color: colors.error[700] }}>
+                  We could not sign you in from that link. It may have expired, or it was opened in a
+                  different browser. If you were confirming your email, try logging in. To reset your
+                  password, request a new link.
+                </Text>
+              </View>
+            ) : null}
+
             {/* Auth Error Message */}
             {errors.auth ? (
-              <View style={[styles.errorBanner, { backgroundColor: colors.error[50], borderColor: colors.error[200] }]}>
+              <View style={[styles.errorBanner, { backgroundColor: colors.error[50], borderColor: colors.error[100] }]}>
                 <Text style={{ color: colors.error[700] }}>{errors.auth}</Text>
               </View>
             ) : null}

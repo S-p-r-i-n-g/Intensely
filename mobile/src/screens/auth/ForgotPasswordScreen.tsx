@@ -9,7 +9,7 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { AuthStackParamList } from '../../navigation/types';
-import { supabase } from '../../config/supabase';
+import { PASSWORD_RESET_URL, supabase } from '../../config/supabase';
 import { Button, Text, Input } from '../../components/ui';
 import { useTheme } from '../../theme';
 import { spacing, colors } from '../../tokens';
@@ -44,7 +44,7 @@ const ForgotPasswordScreen = () => {
     try {
       setIsLoading(true);
       const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: 'intensely://reset-password', // Deep link for password reset
+        redirectTo: PASSWORD_RESET_URL,
       });
 
       if (resetError) {
@@ -75,7 +75,7 @@ const ForgotPasswordScreen = () => {
               If an account exists with {email}, we've sent password reset instructions to that email address.
             </Text>
             <Text variant="body" color="secondary" style={styles.successHint}>
-              Please check your inbox and spam folder.
+              Please check your inbox and spam folder. Open the link on this device, in the same browser or app.
             </Text>
 
             <Button
@@ -113,7 +113,7 @@ const ForgotPasswordScreen = () => {
         </Text>
 
         {error ? (
-          <View style={[styles.errorBanner, { backgroundColor: colors.error[50], borderColor: colors.error[200] }]}>
+          <View style={[styles.errorBanner, { backgroundColor: colors.error[50], borderColor: colors.error[100] }]}>
             <Text style={{ color: colors.error[700] }}>{error}</Text>
           </View>
         ) : null}

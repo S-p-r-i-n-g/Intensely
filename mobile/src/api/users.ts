@@ -1,4 +1,5 @@
 import { getErrorMessage } from '../utils/errors';
+import { createUuid } from '../utils/uuid';
 import { supabase } from '../config/supabase';
 import { ApiResponse, User, UserPreference } from '../types/api';
 
@@ -46,9 +47,27 @@ const mapUserToDb = (data: Partial<User>): Record<string, unknown> => {
   return result;
 };
 
+interface DbPreferencesRow {
+  default_circuits: number;
+  default_sets: number;
+  default_interval_seconds: number;
+  default_rest_seconds: number;
+  default_warm_up_seconds: number;
+  default_cool_down_seconds: number;
+}
+
+const mapDbPreferences = (row: DbPreferencesRow): UserPreference => ({
+  defaultCircuits: row.default_circuits,
+  defaultSets: row.default_sets,
+  defaultIntervalSeconds: row.default_interval_seconds,
+  defaultRestSeconds: row.default_rest_seconds,
+  defaultWarmUpSeconds: row.default_warm_up_seconds,
+  defaultCoolDownSeconds: row.default_cool_down_seconds,
+});
+
 export const usersApi = {
   /**
-   * Sync user with Supabase (creates if doesn't exist)
+   * Sync user with Supabase (creates if doesn't exist). Throws on failure.
    */
   sync: async (): Promise<ApiResponse<User>> => {
     try {
@@ -92,6 +111,18 @@ export const usersApi = {
         .select()
         .single();
 
+      // Signing in can sync twice at once; the other sync created the row
+      if (error?.code === '23505') {
+        const { data: created } = await supabase
+          .from('users')
+          .select('*')
+          .eq('id', user.id)
+          .maybeSingle();
+        if (created) {
+          return { data: mapDbUser(created), status: 200, message: 'User synced' };
+        }
+      }
+
       if (error) throw error;
 
       return {
@@ -100,12 +131,8 @@ export const usersApi = {
         message: 'User created'
       };
     } catch (error: unknown) {
-      console.error('[UsersAPI] Sync failed:', error);
-      return {
-        data: {} as User,
-        status: 500,
-        message: getErrorMessage(error)
-      };
+      console.error('[UsersAPI] Sync failed:', getErrorMessage(error));
+      throw error;
     }
   },
 
@@ -175,69 +202,49 @@ export const usersApi = {
   },
 
   /**
-   * Get user preferences
+   * Get user preferences, or null if none have been saved. Throws on failure.
    */
-  getPreferences: async (): Promise<ApiResponse<UserPreference>> => {
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      const user = session?.user;
-      if (!user) {
-        throw new Error('Not authenticated');
-      }
+  getPreferences: async (): Promise<UserPreference | null> => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.user) throw new Error('Not authenticated');
 
-      const { data, error } = await supabase
-        .from('user_preferences')
-        .select('*')
-        .eq('user_id', user.id)
-        .single();
-
-      if (error) throw error;
-
-      return {
-        data: data as UserPreference,
-        status: 200,
-        message: 'Success'
-      };
-    } catch (error: unknown) {
-      return {
-        data: {} as UserPreference,
-        status: 500,
-        message: getErrorMessage(error)
-      };
-    }
+    const { data, error } = await supabase
+      .from('user_preferences')
+      .select('*')
+      .eq('user_id', session.user.id)
+      .maybeSingle();
+    if (error) throw error;
+    return data ? mapDbPreferences(data as DbPreferencesRow) : null;
   },
 
   /**
-   * Update user preferences
+   * Save user preferences, creating them the first time. Throws on failure.
    */
-  updatePreferences: async (data: Partial<UserPreference>): Promise<ApiResponse<UserPreference>> => {
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      const user = session?.user;
-      if (!user) {
-        throw new Error('Not authenticated');
-      }
+  updatePreferences: async (preferences: UserPreference): Promise<void> => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.user) throw new Error('Not authenticated');
 
-      const { data: updated, error } = await supabase
-        .from('user_preferences')
-        .update(data)
-        .eq('user_id', user.id)
-        .select()
-        .single();
+    const values: DbPreferencesRow & { updated_at: string } = {
+      default_circuits: preferences.defaultCircuits,
+      default_sets: preferences.defaultSets,
+      default_interval_seconds: preferences.defaultIntervalSeconds,
+      default_rest_seconds: preferences.defaultRestSeconds,
+      default_warm_up_seconds: preferences.defaultWarmUpSeconds,
+      default_cool_down_seconds: preferences.defaultCoolDownSeconds,
+      updated_at: new Date().toISOString(),
+    };
 
-      if (error) throw error;
+    const { data: updated, error: updateError } = await supabase
+      .from('user_preferences')
+      .update(values)
+      .eq('user_id', session.user.id)
+      .select('id');
+    if (updateError) throw updateError;
+    if (updated.length > 0) return;
 
-      return {
-        data: updated as UserPreference,
-        status: 200,
-        message: 'Preferences updated'
-      };
-    } catch (error: unknown) {
-      return {
-        data: {} as UserPreference,
-        status: 500,
-        message: getErrorMessage(error)
-      };
-    }
+    const { error: insertError } = await supabase
+      .from('user_preferences')
+      .insert({ id: createUuid(), user_id: session.user.id, ...values });
+    if (insertError) throw insertError;
   },
 };

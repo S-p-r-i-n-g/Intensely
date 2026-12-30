@@ -1,6 +1,7 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Alert } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useAuthStore } from '../../stores';
+import { showAlert } from '../../utils/alert';
 import { useTheme } from '../../theme';
 import { colors, spacing, borderRadius } from '../../tokens';
 
@@ -9,7 +10,7 @@ const ProfileScreen = () => {
   const { theme } = useTheme();
 
   const handleSignOut = async () => {
-    Alert.alert(
+    showAlert(
       'Sign Out',
       'Are you sure you want to sign out?',
       [
@@ -21,7 +22,7 @@ const ProfileScreen = () => {
             try {
               await signOut();
             } catch (error) {
-              Alert.alert('Error', 'Failed to sign out');
+              showAlert('Error', 'Failed to sign out');
             }
           },
         },

@@ -1,19 +1,10 @@
-import { apiClient } from './client';
 import { usersApi } from './users';
 import { supabase } from '../config/supabase';
-import {
-  ApiResponse,
-  WorkoutSession,
-  ActiveSession,
-  WorkoutHistory,
-  CompletedWorkout,
-} from '../types/api';
+import { CompletedWorkout } from '../types/api';
 
 /**
  * Workout Session API Service
- *
- * `saveCompleted` writes to Supabase directly and is what the app uses.
- * The other methods call the Express backend, which is not deployed.
+ * Queries Supabase directly
  */
 
 export const sessionsApi = {
@@ -28,8 +19,11 @@ export const sessionsApi = {
       throw new Error('User not authenticated');
     }
 
-    // workout_history.user_id references public.users, so that row must exist
-    await usersApi.sync();
+    // workout_history.user_id references public.users, so that row must exist.
+    // If this fails, the row may still be there, so let the save itself decide.
+    await usersApi.sync().catch((error: unknown) => {
+      console.warn('Could not sync the profile before saving:', error);
+    });
 
     const { error } = await supabase.from('workout_history').upsert({
       id: completed.id,
@@ -46,71 +40,5 @@ export const sessionsApi = {
     });
 
     if (error) throw new Error(error.message);
-  },
-
-  /**
-   * Start a new workout session
-   */
-  start: async (workoutId: string): Promise<ApiResponse<WorkoutSession>> => {
-    return apiClient.post('/sessions/start', { workoutId });
-  },
-
-  /**
-   * Get session details
-   */
-  getSession: async (sessionId: string): Promise<ApiResponse<WorkoutSession>> => {
-    return apiClient.get(`/sessions/${sessionId}`);
-  },
-
-  /**
-   * Update session progress
-   */
-  updateProgress: async (
-    sessionId: string,
-    data: {
-      circuitsCompleted: number;
-      totalExercisesCompleted: number;
-      completionPercentage: number;
-    }
-  ): Promise<ApiResponse<WorkoutSession>> => {
-    return apiClient.patch(`/sessions/${sessionId}/progress`, data);
-  },
-
-  /**
-   * Complete a workout session
-   */
-  complete: async (
-    sessionId: string,
-    data: {
-      circuitsCompleted: number;
-      totalExercisesCompleted: number;
-      completionPercentage: number;
-      estimatedCaloriesBurned?: number;
-      perceivedDifficulty?: number;
-      notes?: string;
-    }
-  ): Promise<ApiResponse<{ sessionId: string; durationSeconds: number; completionPercentage: number; estimatedCaloriesBurned?: number }>> => {
-    return apiClient.post(`/sessions/${sessionId}/complete`, data);
-  },
-
-  /**
-   * Cancel a workout session
-   */
-  cancel: async (sessionId: string): Promise<ApiResponse<void>> => {
-    return apiClient.delete(`/sessions/${sessionId}`);
-  },
-
-  /**
-   * Get active sessions
-   */
-  getActive: async (): Promise<ApiResponse<ActiveSession[]>> => {
-    return apiClient.get('/sessions/active');
-  },
-
-  /**
-   * Get workout history
-   */
-  getHistory: async (params?: { limit?: number; offset?: number }): Promise<ApiResponse<{ sessions: WorkoutHistory[]; total: number }>> => {
-    return apiClient.get('/history', { params });
   },
 };

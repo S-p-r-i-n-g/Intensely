@@ -203,6 +203,8 @@ model Workout {
   intervalSeconds      Int @map("interval_seconds")
   restSeconds          Int @map("rest_seconds")
   setsPerCircuit       Int @map("sets_per_circuit")
+  warmUpSeconds        Int @default(0) @map("warm_up_seconds")
+  coolDownSeconds      Int @default(0) @map("cool_down_seconds")
 
   // Computed fields
   estimatedDurationMinutes Int?     @map("estimated_duration_minutes")
@@ -225,7 +227,9 @@ model Workout {
   history     WorkoutHistory[]
   favoritedBy FavoriteWorkout[]
 
-  @@unique([name, createdBy], name: "unique_workout_name_per_user")
+  // Names are also unique per user among workouts that are not deleted. Prisma
+  // can't describe a partial index, so it lives only in the migration
+  // (unique_active_workout_name_per_user). Don't let a new migration drop it.
   @@index([createdBy])
   @@index([isTemplate])
   @@index([isPublic])

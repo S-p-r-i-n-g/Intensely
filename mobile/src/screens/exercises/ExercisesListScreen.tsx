@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import {
   View,
   StyleSheet,
@@ -13,7 +13,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ExercisesStackParamList } from '../../navigation/types';
 import { exercisesApi, favoritesApi } from '../../api';
-import type { Exercise, FavoriteExercise } from '../../types/api';
+import type { Exercise } from '../../types/api';
+import { showAlert } from '../../utils/alert';
 import { useTheme } from '../../theme';
 import { colors, spacing, borderRadius } from '../../tokens';
 import { Text } from '../../components/ui';
@@ -50,6 +51,7 @@ const ExercisesListScreen = () => {
   const [filteredExercises, setFilteredExercises] = useState<Exercise[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
   const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
@@ -58,65 +60,43 @@ const ExercisesListScreen = () => {
   const [filters, setFilters] = useState<ExerciseFilters>({});
   const [showFilterModal, setShowFilterModal] = useState(false);
 
-  const loadData = async () => {
+  // The newest request wins, so a slow answer can't overwrite a later filter
+  const latestRequest = useRef(0);
+
+  const loadData = useCallback(async () => {
+    const request = ++latestRequest.current;
+    const { primaryCategory, ...rest } = filters;
     try {
-      // Build API params from filters
-      const params: Record<string, unknown> = {};
-
-      // Apply full filters
-      if (filters.familyName) params.familyName = filters.familyName;
-      if (filters.primaryCategory) params.category = filters.primaryCategory;
-      if (filters.difficulty) params.difficulty = filters.difficulty;
-      if (filters.primaryMuscles?.length) params.primaryMuscles = filters.primaryMuscles.join(',');
-      if (filters.equipment?.length) params.equipment = filters.equipment.join(',');
-      if (filters.cardioIntensive) params.cardioIntensive = true;
-      if (filters.strengthFocus) params.strengthFocus = true;
-      if (filters.mobilityFocus) params.mobilityFocus = true;
-      if (filters.hictSuitable) params.hictSuitable = true;
-      if (filters.minimalTransition) params.minimalTransition = true;
-      if (filters.movementPattern) params.movementPattern = filters.movementPattern;
-      if (filters.mechanic) params.mechanic = filters.mechanic;
-      if (filters.smallSpace) params.smallSpace = true;
-      if (filters.quiet) params.quiet = true;
-      if (filters.isVerified) params.isVerified = true;
-
-      // Load exercises with filters
-      const exercisesResponse = await exercisesApi.getAll(params);
-
-      // Handle both response formats: direct array or nested data
-      const data = Array.isArray(exercisesResponse.data)
-        ? exercisesResponse.data
-        : exercisesResponse.data?.exercises || [];
+      const data = await exercisesApi.getAll({ ...rest, category: primaryCategory });
+      if (request !== latestRequest.current) return;
       setExercises(data);
-
-      // Try to load favorites, but don't fail if backend is unavailable
-      try {
-        const favoritesResponse = await favoritesApi.getFavoriteExercises();
-        // Supabase returns snake_case, handle both formats
-        const favIds = new Set(favoritesResponse.data.map((fav: FavoriteExercise) => fav.exerciseId).filter(Boolean));
-        setFavoriteIds(favIds);
-      } catch (favError) {
-        console.warn('Failed to load favorites (backend unavailable):', favError);
-        // Continue without favorites - this is not critical
-        setFavoriteIds(new Set());
-      }
+      setLoadError(false);
     } catch (error) {
+      if (request !== latestRequest.current) return;
       console.error('Failed to load exercises:', error);
+      setExercises([]);
+      setLoadError(true);
     } finally {
-      setIsLoading(false);
-      setRefreshing(false);
+      if (request === latestRequest.current) {
+        setIsLoading(false);
+        setRefreshing(false);
+      }
     }
-  };
 
-  useEffect(() => {
-    loadData();
+    try {
+      const ids = await favoritesApi.getExerciseIds();
+      if (request === latestRequest.current) setFavoriteIds(new Set(ids));
+    } catch (error) {
+      // The library still works without favorites
+      console.warn('Failed to load favorites:', error);
+    }
   }, [filters]);
 
-  // Reload when screen gains focus (e.g., after creating an exercise)
+  // Load on focus (e.g., after creating an exercise) and when the filters change
   useFocusEffect(
     useCallback(() => {
       loadData();
-    }, [])
+    }, [loadData])
   );
 
   // Apply filters whenever exercises, search, or favorites filter changes
@@ -181,9 +161,14 @@ const ExercisesListScreen = () => {
         await favoritesApi.addExercise(exerciseId);
       }
     } catch (error) {
-      // Revert on error (backend unavailable)
-      console.warn('Failed to toggle favorite (backend unavailable):', error);
-      setFavoriteIds(favoriteIds);
+      console.error('Failed to toggle favorite:', error);
+      setFavoriteIds((current) => {
+        const reverted = new Set(current);
+        if (isFavorite) reverted.add(exerciseId);
+        else reverted.delete(exerciseId);
+        return reverted;
+      });
+      showAlert('Error', 'Could not update favorites. Please try again.');
     }
   };
 
@@ -250,8 +235,7 @@ const ExercisesListScreen = () => {
 
   const renderExerciseCard = ({ item }: { item: Exercise }) => {
     const isFavorite = favoriteIds.has(item.id);
-    // Handle both snake_case and camelCase for isVerified
-    const isVerified = item.isVerified ?? true;
+    const isVerified = item.isVerified;
 
     return (
       <TouchableOpacity
@@ -268,6 +252,8 @@ const ExercisesListScreen = () => {
             <TouchableOpacity
               style={styles.heartButton}
               onPress={() => toggleFavorite(item.id)}
+              accessibilityRole="button"
+              accessibilityLabel={isFavorite ? `Remove ${item.name} from favorites` : `Add ${item.name} to favorites`}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
               {isFavorite ? (
@@ -436,7 +422,16 @@ const ExercisesListScreen = () => {
         }
         ListEmptyComponent={
           <View style={styles.emptyState}>
-            {showFavoritesOnly ? (
+            {loadError ? (
+              <>
+                <Text style={[styles.emptyTitle, { color: theme.text.primary }]}>
+                  Could Not Load Exercises
+                </Text>
+                <TouchableOpacity onPress={onRefresh} accessibilityRole="button">
+                  <Text style={{ color: colors.primary[500] }}>Try Again</Text>
+                </TouchableOpacity>
+              </>
+            ) : showFavoritesOnly ? (
               <>
                 <HeartIcon size={48} color={theme.text.tertiary} />
                 <Text style={[styles.emptyTitle, { color: theme.text.primary }]}>
@@ -464,6 +459,8 @@ const ExercisesListScreen = () => {
       <TouchableOpacity
         style={[styles.fab, { bottom: insets.bottom + spacing[6] }]}
         onPress={() => navigation.navigate('CreateExercise')}
+        accessibilityRole="button"
+        accessibilityLabel="Create exercise"
       >
         <PlusIcon size={28} color="#FFFFFF" />
       </TouchableOpacity>

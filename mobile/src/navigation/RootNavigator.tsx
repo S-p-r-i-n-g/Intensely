@@ -6,12 +6,13 @@ import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import { RootStackParamList } from './types';
 import { AuthNavigator } from './AuthNavigator';
 import { DrawerNavigator } from './DrawerNavigator';
+import ResetPasswordScreen from '../screens/auth/ResetPasswordScreen';
 import { useAuthStore } from '../stores';
 
 const Stack = createStackNavigator<RootStackParamList>();
 
 export const RootNavigator = () => {
-  const { user, isInitialized, initialize } = useAuthStore();
+  const { user, isInitialized, isRecoveringPassword, initialize } = useAuthStore();
   const initialized = useRef(false);
 
   useEffect(() => {
@@ -33,7 +34,9 @@ export const RootNavigator = () => {
   return (
     <NavigationContainer>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
-        {user ? (
+        {user && isRecoveringPassword ? (
+          <Stack.Screen name="ResetPassword" component={ResetPasswordScreen} />
+        ) : user ? (
           <Stack.Screen name="Main" component={DrawerNavigator} />
         ) : (
           <Stack.Screen name="Auth" component={AuthNavigator} />

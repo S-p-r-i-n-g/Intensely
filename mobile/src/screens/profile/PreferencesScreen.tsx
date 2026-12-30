@@ -4,13 +4,13 @@ import {
   StyleSheet,
   ScrollView,
   ActivityIndicator,
-  Alert,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ProfileStackParamList } from '../../navigation/types';
 import { useAuthStore } from '../../stores';
 import { usersApi } from '../../api';
+import { showAlert } from '../../utils/alert';
 import { useTheme } from '../../theme';
 import { Text, Button, PillSelector, Stepper } from '../../components/ui';
 import { spacing } from '../../tokens';
@@ -88,7 +88,7 @@ const PreferencesScreen = () => {
 
       await syncProfile();
 
-      Alert.alert('Success', 'Preferences saved successfully!', [
+      showAlert('Success', 'Preferences saved successfully!', [
         {
           text: 'OK',
           onPress: () => navigation.goBack(),
@@ -96,9 +96,9 @@ const PreferencesScreen = () => {
       ]);
     } catch (error: unknown) {
       console.error('Failed to update preferences:', error);
-      Alert.alert(
+      showAlert(
         'Error',
-        error.response?.data?.message || 'Could not save preferences. Please try again.'
+        'Could not save preferences. Please try again.'
       );
     } finally {
       setIsSaving(false);
