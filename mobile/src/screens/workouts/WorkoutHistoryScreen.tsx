@@ -3,7 +3,7 @@ import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'r
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { DrawerNavigationProp } from '@react-navigation/drawer';
-import { DrawerParamList, HomeStackParamList } from '../../navigation/types';
+import { DrawerParamList, HistoryStackParamList } from '../../navigation/types';
 import { historyApi } from '../../api';
 import type { WorkoutHistoryItem } from '../../types/api';
 import { EmptyState } from '../../components/EmptyState';
@@ -11,7 +11,7 @@ import { Button, Card, SkeletonLoader, Text } from '../../components/ui';
 import { useTheme } from '../../theme';
 import { colors, spacing } from '../../tokens';
 
-type NavigationProp = NativeStackNavigationProp<HomeStackParamList, 'WorkoutHistory'>;
+type NavigationProp = NativeStackNavigationProp<HistoryStackParamList, 'WorkoutHistory'>;
 
 const formatCompletedAt = (iso: string): string => {
   const date = new Date(iso);
@@ -128,7 +128,7 @@ const WorkoutHistoryScreen = () => {
   };
 
   const handleCreateWorkout = () => {
-    // This screen is in both the Home and Workouts stacks; NewWorkout is only in Home
+    // NewWorkout is in the Home stack
     navigation.getParent<DrawerNavigationProp<DrawerParamList>>()?.navigate('Home', {
       screen: 'NewWorkout',
       params: {},

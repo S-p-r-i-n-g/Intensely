@@ -34,6 +34,14 @@ const WorkoutCompleteScreen = () => {
       ?.navigate('Home', { screen: 'HomeMain' });
   };
 
+  // Clear this stack too, so the menu doesn't bring this screen back later
+  const goToHistory = () => {
+    navigation.popToTop();
+    navigation
+      .getParent<DrawerNavigationProp<DrawerParamList>>()
+      ?.navigate('History', { screen: 'WorkoutHistory' });
+  };
+
   const formatDuration = (seconds: number): string => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
@@ -96,7 +104,7 @@ const WorkoutCompleteScreen = () => {
         {/* View History Link */}
         <TouchableOpacity
           style={styles.linkButton}
-          onPress={() => navigation.navigate('WorkoutHistory')}
+          onPress={goToHistory}
         >
           <Text style={styles.linkText}>View Workout History →</Text>
         </TouchableOpacity>

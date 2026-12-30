@@ -10,7 +10,6 @@ import ExerciseSelectionScreen from '../screens/workouts/ExerciseSelectionScreen
 import WorkoutPreviewScreen from '../screens/workouts/WorkoutPreviewScreen';
 import WorkoutExecutionScreen from '../screens/workouts/WorkoutExecutionScreen';
 import WorkoutCompleteScreen from '../screens/workouts/WorkoutCompleteScreen';
-import WorkoutHistoryScreen from '../screens/workouts/WorkoutHistoryScreen';
 
 const Stack = createNativeStackNavigator<HomeStackParamList>();
 
@@ -74,13 +73,6 @@ export const HomeStackNavigator = () => {
         options={{
           headerShown: false, // Clean completion screen
           gestureEnabled: false, // Prevent swipe back
-        }}
-      />
-      <Stack.Screen
-        name="WorkoutHistory"
-        component={WorkoutHistoryScreen}
-        options={{
-          title: 'Workout History',
         }}
       />
     </Stack.Navigator>

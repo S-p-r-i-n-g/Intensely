@@ -17,6 +17,7 @@ export type AuthStackParamList = {
 export type DrawerParamList = {
   Home: NavigatorScreenParams<HomeStackParamList>;
   Workouts: NavigatorScreenParams<WorkoutsStackParamList>;
+  History: NavigatorScreenParams<HistoryStackParamList>;
   Exercises: NavigatorScreenParams<ExercisesStackParamList>;
   Profile: NavigatorScreenParams<ProfileStackParamList>;
 };
@@ -59,7 +60,6 @@ export type HomeStackParamList = {
   WorkoutPreview: { workoutId: string };
   WorkoutExecution: { workoutId: string };
   WorkoutComplete: { sessionId: string; durationSeconds: number; caloriesBurned?: number };
-  WorkoutHistory: undefined;
 };
 
 // Workouts Stack
@@ -68,6 +68,10 @@ export type WorkoutsStackParamList = {
   WorkoutPreview: { workoutId: string };
   WorkoutExecution: { workoutId: string };
   WorkoutComplete: { sessionId: string; durationSeconds: number; caloriesBurned?: number };
+};
+
+// History Stack
+export type HistoryStackParamList = {
   WorkoutHistory: undefined;
 };
 

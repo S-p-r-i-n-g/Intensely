@@ -10,6 +10,7 @@ import { useTheme } from '../theme';
 // Stack navigators
 import { HomeStackNavigator } from './HomeStackNavigator';
 import { WorkoutsStackNavigator } from './WorkoutsStackNavigator';
+import { HistoryStackNavigator } from './HistoryStackNavigator';
 import { ExercisesStackNavigator } from './ExercisesStackNavigator';
 import { ProfileStackNavigator } from './ProfileStackNavigator';
 
@@ -61,6 +62,13 @@ export const DrawerNavigator = () => {
         component={WorkoutsStackNavigator}
         options={{
           title: 'My Workouts',
+        }}
+      />
+      <Drawer.Screen
+        name="History"
+        component={HistoryStackNavigator}
+        options={{
+          title: 'Workout History',
         }}
       />
       <Drawer.Screen
