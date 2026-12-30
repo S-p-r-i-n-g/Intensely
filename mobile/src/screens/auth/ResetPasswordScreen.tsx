@@ -14,7 +14,7 @@ import { MIN_PASSWORD_LENGTH } from '../../config/env';
  */
 const ResetPasswordScreen = () => {
   const { theme } = useTheme();
-  const finishPasswordRecovery = useAuthStore((state) => state.finishPasswordRecovery);
+  const { finishPasswordRecovery, signOut } = useAuthStore();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
@@ -39,6 +39,14 @@ const ResetPasswordScreen = () => {
     } catch (saveError: unknown) {
       setError(getErrorMessage(saveError));
       setIsSaving(false);
+    }
+  };
+
+  const handleCancel = async () => {
+    try {
+      await signOut();
+    } catch (cancelError: unknown) {
+      setError(getErrorMessage(cancelError));
     }
   };
 
@@ -82,6 +90,9 @@ const ResetPasswordScreen = () => {
         <Button variant="primary" fullWidth onPress={handleSave} loading={isSaving} disabled={isSaving}>
           Save Password
         </Button>
+        <Button variant="ghost" fullWidth onPress={handleCancel} disabled={isSaving} style={styles.cancelButton}>
+          Cancel and Sign Out
+        </Button>
       </View>
     </KeyboardAvoidingView>
   );
@@ -104,6 +115,9 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     borderWidth: 1,
     marginBottom: spacing[4],
+  },
+  cancelButton: {
+    marginTop: spacing[3],
   },
   inputContainer: {
     marginBottom: spacing[4],
