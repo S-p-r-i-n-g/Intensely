@@ -5,7 +5,8 @@ node_modules/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-package-lock.json
+# The repository root ignores lockfiles, but the app needs its own
+!package-lock.json
 
 # Expo
 .expo/

@@ -7,7 +7,7 @@ import { Button, Text } from '../../components/ui';
 import { useTheme } from '../../theme';
 import { spacing, colors } from '../../tokens';
 
-type NavigationProp = NativeStackNavigationProp<AuthStackParamList, 'Welcome'>;
+type NavigationProp = NativeStackNavigationProp<AuthStackParamList>;
 
 const WelcomeScreen = () => {
   const navigation = useNavigation<NavigationProp>();

@@ -89,7 +89,7 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     // the same lock and the second times out after 10000ms, causing session loss.
     // A no-op function executes the callback immediately with no locking.
     lock: Platform.OS === 'web'
-      ? (_name: string, _timeout: number, fn: () => Promise<unknown>) => fn()
+      ? <R>(_name: string, _timeout: number, fn: () => Promise<R>) => fn()
       : undefined,
   },
 });

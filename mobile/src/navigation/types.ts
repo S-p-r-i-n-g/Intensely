@@ -15,11 +15,11 @@ export type AuthStackParamList = {
 
 // Drawer Navigator (replaces tabs)
 export type DrawerParamList = {
-  Home: NavigatorScreenParams<HomeStackParamList>;
-  Workouts: NavigatorScreenParams<WorkoutsStackParamList>;
-  History: NavigatorScreenParams<HistoryStackParamList>;
-  Exercises: NavigatorScreenParams<ExercisesStackParamList>;
-  Profile: NavigatorScreenParams<ProfileStackParamList>;
+  Home: NavigatorScreenParams<HomeStackParamList> | undefined;
+  Workouts: NavigatorScreenParams<WorkoutsStackParamList> | undefined;
+  History: NavigatorScreenParams<HistoryStackParamList> | undefined;
+  Exercises: NavigatorScreenParams<ExercisesStackParamList> | undefined;
+  Profile: NavigatorScreenParams<ProfileStackParamList> | undefined;
 };
 
 // Main Tab Navigator (deprecated - keeping for reference)
@@ -46,7 +46,7 @@ export type HomeStackParamList = {
     coolDown?: number;
     isSynced?: boolean;
     exercisesJson?: string; // JSON-encoded Record<number, string[]> for all circuits
-  };
+  } | undefined;
   ExerciseSelection: {
     workoutId?: string; // Set when picking exercises for an existing workout
     selectedIds?: string[];

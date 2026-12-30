@@ -19,12 +19,12 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: spacing.lg,
+    padding: spacing[6],
   },
   title: {
     fontSize: 24,
     fontWeight: 'bold',
-    marginBottom: spacing.xs,
+    marginBottom: spacing[1],
   },
   subtitle: {
     fontSize: 16,

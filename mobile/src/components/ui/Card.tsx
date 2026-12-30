@@ -86,28 +86,28 @@ export const CardHeader: React.FC<{ children: React.ReactNode; style?: ViewStyle
   children,
   style,
 }) => (
-  <View style={[styles.header, style]}>{children}</View>
+  <View style={[subComponentStyles.header, style]}>{children}</View>
 );
 
 export const CardTitle: React.FC<{ children: React.ReactNode; style?: ViewStyle }> = ({
   children,
   style,
 }) => (
-  <View style={[styles.title, style]}>{children}</View>
+  <View style={[subComponentStyles.title, style]}>{children}</View>
 );
 
 export const CardContent: React.FC<{ children: React.ReactNode; style?: ViewStyle }> = ({
   children,
   style,
 }) => (
-  <View style={[styles.content, style]}>{children}</View>
+  <View style={[subComponentStyles.content, style]}>{children}</View>
 );
 
 export const CardActions: React.FC<{ children: React.ReactNode; style?: ViewStyle }> = ({
   children,
   style,
 }) => (
-  <View style={[styles.actions, style]}>{children}</View>
+  <View style={[subComponentStyles.actions, style]}>{children}</View>
 );
 
 const subComponentStyles = StyleSheet.create({

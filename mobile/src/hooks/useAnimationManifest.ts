@@ -7,7 +7,7 @@ import {
   checkForUpdates,
   getExerciseAnimation,
   getPreferredFormat,
-} from '@/types/AnimationManifest';
+} from '../types/AnimationManifest';
 
 const MANIFEST_CACHE_KEY = '@intensely/animation_manifest';
 const MANIFEST_CACHE_TIMESTAMP_KEY = '@intensely/animation_manifest_timestamp';
