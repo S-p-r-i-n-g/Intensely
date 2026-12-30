@@ -200,6 +200,15 @@ export interface WorkoutHistory {
   workout?: Workout;
 }
 
+// A finished workout as the history screen shows it
+export interface CompletedWorkout {
+  id: string;
+  name: string;
+  completedAt: string;
+  durationSeconds?: number;
+  caloriesBurned?: number;
+}
+
 // API Response Types
 export interface ApiResponse<T> {
   success?: boolean;
