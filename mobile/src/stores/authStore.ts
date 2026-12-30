@@ -68,7 +68,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       // Listen for auth changes (only set up once).
       // Skip INITIAL_SESSION -- getSession() above already handled it.
-      const { data: listener } = supabase.auth.onAuthStateChange(async (event, session) => {
+      //
+      // Never await a Supabase call in this callback. Supabase holds its auth
+      // lock until the callback finishes, and every Supabase call needs that
+      // lock, so awaiting one hangs all later requests. This fires each time
+      // the user returns to the browser tab, not only on sign in.
+      const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
         if (event === 'INITIAL_SESSION') return;
 
         set({
@@ -77,7 +82,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         });
 
         if (session) {
-          await get().syncProfile();
+          setTimeout(() => {
+            get().syncProfile().catch((err) => {
+              console.error('[AuthStore] Background profile sync failed:', err);
+            });
+          }, 0);
         } else {
           set({ profile: null });
         }
