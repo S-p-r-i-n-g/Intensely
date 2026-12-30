@@ -2,6 +2,7 @@ module.exports = {
   expo: {
     name: "Intensely",
     slug: "intensely",
+    scheme: "intensely",
     version: "1.0.0",
     orientation: "portrait",
     icon: "./assets/icon.png",

@@ -1,209 +1,187 @@
-import { apiClient } from './client';
 import { supabase } from '../config/supabase';
-import { ApiResponse, Exercise } from '../types/api';
-import { getErrorMessage } from '../utils/errors';
+import { Exercise } from '../types/api';
+import { getErrorCode } from '../utils/errors';
+import { createUuid } from '../utils/uuid';
+import { DbExerciseRow, mapDbExercise } from './mappers';
 
 /**
  * Exercise API Service
- * Handles all exercise-related API calls
+ * Queries Supabase directly. Every function throws on failure, so callers can
+ * tell an error from an empty list.
  */
+
+export interface ExerciseQuery {
+  familyName?: string;
+  category?: string;
+  difficulty?: string;
+  equipment?: string[];
+  primaryMuscles?: string[];
+  smallSpace?: boolean;
+  quiet?: boolean;
+  isVerified?: boolean;
+  hictSuitable?: boolean;
+  cardioIntensive?: boolean;
+  strengthFocus?: boolean;
+  mobilityFocus?: boolean;
+  minimalTransition?: boolean;
+  movementPattern?: string;
+  mechanic?: string;
+}
+
+export interface ExerciseInput {
+  name: string;
+  primaryCategory: string;
+  difficulty: string;
+  primaryMuscles: string[];
+  equipment: string[];
+  description?: string;
+  instructions: string[];
+}
+
+const toDbInput = (data: ExerciseInput) => ({
+  name: data.name,
+  primary_category: data.primaryCategory,
+  difficulty: data.difficulty,
+  primary_muscles: data.primaryMuscles,
+  equipment: data.equipment,
+  description: data.description ?? null,
+  instructions: data.instructions,
+  updated_at: new Date().toISOString(),
+});
+
+// Slugs are unique across all users, so add part of the ID
+const createSlug = (name: string, id: string): string => {
+  const base = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  return `${base || 'exercise'}-${id.slice(0, 8)}`;
+};
+
+const getUserId = async (): Promise<string> => {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.user) throw new Error('You must be signed in.');
+  return session.user.id;
+};
+
+// The access rules hide rows the user may not change, so the database reports
+// "no rows" (PGRST116) instead of "not allowed"
+const throwChangeError = (error: unknown): never => {
+  if (getErrorCode(error) === 'PGRST116') {
+    throw new Error('You do not have permission to change this exercise.');
+  }
+  throw error;
+};
 
 export const exercisesApi = {
   /**
-   * Get all exercises with optional filters
+   * Get all exercises the user can see, with optional filters
    */
-  getAll: async (params?: {
-    familyName?: string;
-    category?: string;
-    difficulty?: string;
-    equipment?: string;
-    smallSpace?: boolean;
-    quiet?: boolean;
-    search?: string;
-    isVerified?: boolean;
-    primaryMuscles?: string;
-    hictSuitable?: boolean;
-    cardioIntensive?: boolean;
-    strengthFocus?: boolean;
-    mobilityFocus?: boolean;
-    minimalTransition?: boolean;
-    movementPattern?: string;
-    mechanic?: string;
-    page?: number;
-    limit?: number;
-  }): Promise<ApiResponse<{ exercises: Exercise[]; total: number; page: number; totalPages: number }>> => {
-    // Use Supabase directly instead of backend API
-    try {
-      let query = supabase.from('exercises').select('*, family:exercise_families!inner(name)', { count: 'exact' });
+  getAll: async (params: ExerciseQuery = {}): Promise<Exercise[]> => {
+    // Custom exercises have no family, so only require one when filtering by it
+    let query = supabase
+      .from('exercises')
+      .select(params.familyName ? '*, family:exercise_families!inner(name)' : '*')
+      .is('deleted_at', null)
+      .order('name');
 
-      // Basic filters
-      if (params?.familyName) query = query.eq('family.name', params.familyName);
-      if (params?.category) query = query.eq('primaryCategory', params.category);
-      if (params?.difficulty) query = query.eq('difficulty', params.difficulty);
-      if (params?.smallSpace !== undefined) query = query.eq('smallSpace', params.smallSpace);
-      if (params?.quiet !== undefined) query = query.eq('quiet', params.quiet);
-      if (params?.search) query = query.ilike('name', `%${params.search}%`);
+    if (params.familyName) query = query.eq('family.name', params.familyName);
 
-      // New boolean filters
-      if (params?.isVerified !== undefined) query = query.eq('isVerified', params.isVerified);
-      if (params?.hictSuitable !== undefined) query = query.eq('hictSuitable', params.hictSuitable);
-      if (params?.cardioIntensive !== undefined) query = query.eq('cardioIntensive', params.cardioIntensive);
-      if (params?.strengthFocus !== undefined) query = query.eq('strengthFocus', params.strengthFocus);
-      if (params?.mobilityFocus !== undefined) query = query.eq('mobilityFocus', params.mobilityFocus);
-      if (params?.minimalTransition !== undefined) query = query.eq('minimalTransition', params.minimalTransition);
-
-      // String filters
-      if (params?.movementPattern) query = query.eq('movementPattern', params.movementPattern);
-      if (params?.mechanic) query = query.eq('mechanic', params.mechanic);
-
-      // Array filters using contains (stringify for JSONB columns)
-      if (params?.equipment) {
-        const equipmentList = params.equipment.split(',').map(e => e.trim());
-        query = query.contains('equipment', JSON.stringify(equipmentList));
-      }
-
-      if (params?.primaryMuscles) {
-        const musclesList = params.primaryMuscles.split(',').map(m => m.trim());
-        query = query.contains('primaryMuscles', JSON.stringify(musclesList));
-      }
-
-      const { data, error, count } = await query;
-
-      if (error) throw error;
-
-      return {
-        data: {
-          exercises: data || [],
-          total: count || 0,
-          page: params?.page || 1,
-          totalPages: Math.ceil((count || 0) / (params?.limit || 50))
-        },
-        status: 200,
-        message: 'Success'
-      };
-    } catch (error: unknown) {
-      return {
-        data: { exercises: [], total: 0, page: 1, totalPages: 0 },
-        status: 500,
-        message: getErrorMessage(error)
-      };
+    const columns: Record<string, string | boolean | undefined> = {
+      primary_category: params.category,
+      difficulty: params.difficulty,
+      small_space: params.smallSpace,
+      quiet: params.quiet,
+      is_verified: params.isVerified,
+      hict_suitable: params.hictSuitable,
+      cardio_intensive: params.cardioIntensive,
+      strength_focus: params.strengthFocus,
+      mobility_focus: params.mobilityFocus,
+      minimal_transition: params.minimalTransition,
+      movement_pattern: params.movementPattern,
+      mechanic: params.mechanic,
+    };
+    for (const [column, value] of Object.entries(columns)) {
+      if (value !== undefined) query = query.eq(column, value);
     }
+
+    // These are JSONB columns, so the value must be a JSON string
+    if (params.equipment?.length) {
+      query = query.contains('equipment', JSON.stringify(params.equipment));
+    }
+    if (params.primaryMuscles?.length) {
+      query = query.contains('primary_muscles', JSON.stringify(params.primaryMuscles));
+    }
+
+    const { data, error } = await query;
+    if (error) throw error;
+    return ((data ?? []) as unknown as DbExerciseRow[]).map(mapDbExercise);
   },
 
   /**
    * Get a single exercise by ID
    */
-  getById: async (id: string): Promise<ApiResponse<Exercise>> => {
-    // Use Supabase directly instead of backend API
-    try {
-      const { data, error } = await supabase
-        .from('exercises')
-        .select('*')
-        .eq('id', id)
-        .single();
-
-      if (error) throw error;
-
-      return {
-        data: data as Exercise,
-        status: 200,
-        message: 'Success'
-      };
-    } catch (error: unknown) {
-      return {
-        data: {} as Exercise,
-        status: 404,
-        message: getErrorMessage(error) || 'Exercise not found'
-      };
-    }
+  getById: async (id: string): Promise<Exercise> => {
+    const { data, error } = await supabase.from('exercises').select('*').eq('id', id).single();
+    if (error) throw error;
+    return mapDbExercise(data as DbExerciseRow);
   },
 
   /**
-   * Search exercises
+   * Create a custom exercise, visible only to its creator until it is verified
    */
-  search: async (query: string): Promise<ApiResponse<Exercise[]>> => {
-    // Use Supabase directly instead of backend API
-    try {
-      const { data, error } = await supabase
-        .from('exercises')
-        .select('*')
-        .ilike('name', `%${query}%`);
-
-      if (error) throw error;
-
-      return {
-        data: data || [],
-        status: 200,
-        message: 'Success'
-      };
-    } catch (error: unknown) {
-      return {
-        data: [],
-        status: 500,
-        message: getErrorMessage(error)
-      };
-    }
+  create: async (data: ExerciseInput): Promise<Exercise> => {
+    const userId = await getUserId();
+    const id = createUuid();
+    const { data: created, error } = await supabase
+      .from('exercises')
+      .insert({
+        ...toDbInput(data),
+        id,
+        slug: createSlug(data.name, id),
+        created_by: userId,
+        is_verified: false,
+      })
+      .select()
+      .single();
+    if (error) throw error;
+    return mapDbExercise(created as DbExerciseRow);
   },
 
   /**
-   * Create a new custom exercise
+   * Update an exercise
    */
-  create: async (data: {
-    name: string;
-    primaryCategory: string;
-    difficulty: string;
-    primaryMuscles: string[];
-    secondaryMuscles?: string[];
-    equipment?: string[];
-    description?: string;
-    instructions?: string[];
-  }): Promise<ApiResponse<Exercise>> => {
-    return apiClient.post('/exercises', data);
+  update: async (id: string, data: ExerciseInput): Promise<Exercise> => {
+    const { data: updated, error } = await supabase
+      .from('exercises')
+      .update(toDbInput(data))
+      .eq('id', id)
+      .select()
+      .single();
+    if (error) throwChangeError(error);
+    return mapDbExercise(updated as DbExerciseRow);
   },
 
   /**
-   * Update an existing exercise
+   * Delete an exercise. This only hides it, so workouts that use it still work.
    */
-  update: async (id: string, data: Partial<Exercise>): Promise<ApiResponse<Exercise>> => {
-    return apiClient.put(`/exercises/${id}`, data);
+  delete: async (id: string): Promise<void> => {
+    const { error } = await supabase
+      .from('exercises')
+      .update({ deleted_at: new Date().toISOString() })
+      .eq('id', id)
+      .select('id')
+      .single();
+    if (error) throwChangeError(error);
   },
 
   /**
-   * Delete (archive) an exercise
+   * Publish a custom exercise to everyone. The database only allows admins.
    */
-  delete: async (id: string): Promise<ApiResponse<void>> => {
-    return apiClient.delete(`/exercises/${id}`);
-  },
-
-  /**
-   * Verify an exercise (admin only)
-   * Promotes a user-created exercise to the public library
-   */
-  verify: async (id: string): Promise<ApiResponse<Exercise>> => {
-    try {
-      const { data, error } = await supabase
-        .from('exercises')
-        .update({
-          is_verified: true,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', id)
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      return {
-        data: data as Exercise,
-        status: 200,
-        message: 'Exercise verified successfully'
-      };
-    } catch (error: unknown) {
-      return {
-        data: {} as Exercise,
-        status: 500,
-        message: getErrorMessage(error)
-      };
-    }
+  verify: async (id: string): Promise<void> => {
+    const { error } = await supabase
+      .from('exercises')
+      .update({ is_verified: true, updated_at: new Date().toISOString() })
+      .eq('id', id)
+      .select('id')
+      .single();
+    if (error) throwChangeError(error);
   },
 };

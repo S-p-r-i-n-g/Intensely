@@ -7,17 +7,15 @@
 export interface User {
   id: string;
   email: string;
-  firstName?: string;
-  lastName?: string;
-  avatarUrl?: string;
+  firstName?: string | null;
+  lastName?: string | null;
+  avatarUrl?: string | null;
   fitnessLevel: string;
   createdAt: string;
   preferences?: UserPreference | null;
 }
 
 export interface UserPreference {
-  id: string;
-  userId: string;
   defaultCircuits: number;
   defaultSets: number;
   defaultIntervalSeconds: number;
@@ -32,6 +30,7 @@ export interface Exercise {
   name: string;
   slug: string;
   familyId?: string;
+  createdBy?: string;
   primaryCategory: string;
   difficulty: string;
   primaryMuscles: string[];
@@ -51,6 +50,7 @@ export interface Exercise {
   description?: string;
   instructions: string[];
   tips: string[];
+  commonMistakes: string[];
   thumbnailUrl?: string;
   gifUrl?: string;
   videoUrl?: string;
@@ -71,6 +71,8 @@ export interface Workout {
   intervalSeconds: number;
   restSeconds: number;
   setsPerCircuit: number;
+  warmUpSeconds: number;
+  coolDownSeconds: number;
   estimatedDurationMinutes?: number;
   estimatedCalories?: number;
   difficultyLevel?: string;
@@ -100,88 +102,6 @@ export interface CircuitExercise {
   exercise: Exercise;
 }
 
-// Progress Types
-export interface ExerciseProgress {
-  id: string;
-  userId: string;
-  exerciseId: string;
-  maxReps?: number;
-  maxDurationSeconds?: number;
-  maxWeightKg?: number;
-  timesPerformed: number;
-  notes?: string;
-  createdAt: string;
-  updatedAt: string;
-  exercise: Exercise;
-}
-
-export interface ProgressSummary {
-  totalExercisesTracked: number;
-  totalPerformances: number;
-  recentImprovements: number;
-  topExercises: {
-    exerciseName: string;
-    timesPerformed: number;
-    maxReps?: number;
-    maxDurationSeconds?: number;
-  }[];
-}
-
-// Favorites Types
-export interface FavoriteExercise {
-  id: string;
-  userId: string;
-  exerciseId: string;
-  createdAt: string;
-  exercise: Exercise;
-}
-
-export interface FavoriteWorkout {
-  id: string;
-  userId: string;
-  workoutId: string;
-  createdAt: string;
-  workout: Workout;
-}
-
-// Session Types
-export interface WorkoutSession {
-  sessionId: string;
-  workoutId: string;
-  workout: {
-    id: string;
-    name: string;
-    totalCircuits: number;
-    setsPerCircuit: number;
-    intervalSeconds: number;
-    restSeconds: number;
-    totalExercises: number;
-  };
-  circuits: {
-    id: string;
-    order: number;
-    exercises: {
-      id: string;
-      exerciseId: string;
-      order: number;
-      name: string;
-      reps?: number;
-      durationSeconds?: number;
-      instructions: string[];
-    }[];
-  }[];
-  startedAt: string;
-}
-
-export interface ActiveSession {
-  sessionId: string;
-  workoutId?: string;
-  workoutName?: string;
-  startedAt: string;
-  elapsedSeconds: number;
-  completionPercentage?: number;
-}
-
 // Workout History Types
 export interface CompletedWorkout {
   id: string;
@@ -191,23 +111,6 @@ export interface CompletedWorkout {
   durationSeconds: number;
   circuitsCompleted: number;
   totalExercisesCompleted: number;
-}
-
-export interface WorkoutHistory {
-  id: string;
-  userId: string;
-  workoutId?: string;
-  startedAt: string;
-  completedAt?: string;
-  durationSeconds?: number;
-  circuitsCompleted?: number;
-  totalExercisesCompleted?: number;
-  completionPercentage?: number;
-  estimatedCaloriesBurned?: number;
-  userRating?: number;
-  perceivedDifficulty?: number;
-  notes?: string;
-  workout?: Workout;
 }
 
 // A finished workout as the history screen shows it
@@ -225,23 +128,4 @@ export interface ApiResponse<T> {
   data: T;
   status?: number;
   message?: string;
-}
-
-export interface ApiError {
-  error: string;
-  message: string;
-}
-
-// Workout Flow Types
-export interface WorkoutConstraints {
-  difficulty?: string;
-  smallSpace?: boolean;
-  quiet?: boolean;
-  durationMinutes?: number;
-  circuits?: number;
-  exercisesPerCircuit?: number;
-  intervalSeconds?: number;
-  restSeconds?: number;
-  sets?: number;
-  targetCalories?: number;
 }

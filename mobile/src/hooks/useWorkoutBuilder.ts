@@ -5,6 +5,7 @@
  */
 
 import { useReducer, useCallback } from 'react';
+import { getWorkoutSeconds } from '../utils/workoutTiming';
 
 export type ChipMetric = {
   value: string;
@@ -238,18 +239,25 @@ export function useWorkoutBuilder(initial?: Partial<WorkoutState>) {
     return !state.isSynced ? state.activeCircuitTab : 0;
   }, [state.isSynced, state.activeCircuitTab]);
 
-  // Calculate estimated duration
+  // Calculate estimated duration in minutes
   const getEstimatedDuration = useCallback(() => {
-    const exerciseCount = state.exercises[0]?.length || 0;
-    if (exerciseCount === 0) return 0;
-
     const { work, rest, warmUp, coolDown, circuits, sets } = state.settings;
-    const workTime = exerciseCount * work * sets * circuits;
-    const restTime = (exerciseCount * sets * circuits - 1) * rest; // Rest between exercises
-    const total = warmUp + workTime + restTime + coolDown;
+    const exercisesPerCircuit = Array.from({ length: circuits }, (_, i) =>
+      ((state.isSynced ? undefined : state.exercises[i]) ?? state.exercises[0] ?? []).length
+    );
+    if (exercisesPerCircuit.every((count) => count === 0)) return 0;
 
-    return Math.ceil(total / 60); // Return in minutes
-  }, [state.settings, state.exercises]);
+    return Math.ceil(
+      getWorkoutSeconds({
+        exercisesPerCircuit,
+        sets,
+        workSeconds: work,
+        restSeconds: rest,
+        warmUpSeconds: warmUp,
+        coolDownSeconds: coolDown,
+      }) / 60
+    );
+  }, [state.settings, state.exercises, state.isSynced]);
 
   // Generate grouped settings metrics for chip-based display
   const getSettingsGroups = useCallback((): SettingsGroups => {

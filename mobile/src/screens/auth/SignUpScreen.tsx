@@ -14,6 +14,8 @@ import { useAuthStore } from '../../stores';
 import { Button, Text, Input } from '../../components/ui';
 import { useTheme } from '../../theme';
 import { spacing, colors } from '../../tokens';
+import { getErrorCode, getErrorMessage } from '../../utils/errors';
+import { MIN_PASSWORD_LENGTH } from '../../config/env';
 
 type NavigationProp = NativeStackNavigationProp<AuthStackParamList, 'SignUp'>;
 
@@ -54,8 +56,8 @@ const SignUpScreen = () => {
     }
     if (!password) {
       newErrors.password = 'Password is required';
-    } else if (password.length < 6) {
-      newErrors.password = 'Password must be at least 6 characters';
+    } else if (password.length < MIN_PASSWORD_LENGTH) {
+      newErrors.password = `Password must be at least ${MIN_PASSWORD_LENGTH} characters`;
     }
     if (password !== confirmPassword) {
       newErrors.confirmPassword = 'Passwords do not match';
@@ -83,18 +85,19 @@ const SignUpScreen = () => {
       console.error('Sign up error:', error);
 
       // Check for rate limit
-      if (error.code === 'over_email_send_rate_limit') {
+      const code = getErrorCode(error);
+      if (code === 'over_email_send_rate_limit') {
         setAuthError('Please wait a few seconds before trying again. This is a security measure.');
         return;
       }
 
       // Check if user already exists
-      const errorMessage = error.message || '';
-      if (errorMessage.includes('already') || errorMessage.includes('exists') || error.code === '23505') {
+      const errorMessage = getErrorMessage(error);
+      if (errorMessage.includes('already') || errorMessage.includes('exists') || code === '23505') {
         setUserExists(true);
         setAuthError('This email is already registered.');
       } else {
-        setAuthError(error.message || 'Could not create account. Please try again.');
+        setAuthError(errorMessage);
       }
     }
   };
@@ -139,7 +142,7 @@ const SignUpScreen = () => {
 
         {/* Auth Error Message */}
         {authError ? (
-          <View style={[styles.errorBanner, { backgroundColor: colors.error[50], borderColor: colors.error[200] }]}>
+          <View style={[styles.errorBanner, { backgroundColor: colors.error[50], borderColor: colors.error[100] }]}>
             <Text style={{ color: colors.error[700] }}>{authError}</Text>
             {userExists && (
               <TouchableOpacity
@@ -195,7 +198,7 @@ const SignUpScreen = () => {
 
           <Input
             label="Password"
-            placeholder="At least 6 characters"
+            placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
             value={password}
             onChangeText={(text) => {
               setPassword(text);
@@ -203,7 +206,7 @@ const SignUpScreen = () => {
             }}
             secureTextEntry
             error={errors.password}
-            helperText="Minimum 6 characters"
+            helperText={`Minimum ${MIN_PASSWORD_LENGTH} characters`}
             containerStyle={styles.inputContainer}
           />
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -13,7 +13,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { DrawerNavigationProp } from '@react-navigation/drawer';
 import { WorkoutsStackParamList, DrawerParamList } from '../../navigation/types';
 import { workoutsApi } from '../../api';
-import type { Workout } from '../../types/api';
+import type { Circuit, Workout } from '../../types/api';
 import { useAuthStore } from '../../stores';
 import { useTheme } from '../../theme';
 import { colors, spacing, borderRadius } from '../../tokens';
@@ -68,34 +68,6 @@ const renderExercisePreview = (circuits?: Circuit[], maxPerCircuit = 3): string[
 };
 
 type NavigationProp = NativeStackNavigationProp<WorkoutsStackParamList, 'WorkoutsList'>;
-
-interface CircuitExercise {
-  id: string;
-  exerciseId: string;
-  exercise: {
-    id: string;
-    name: string;
-  };
-}
-
-interface Circuit {
-  id: string;
-  exercises: CircuitExercise[];
-}
-
-interface Workout {
-  id: string;
-  name: string;
-  difficultyLevel: string;
-  estimatedDurationMinutes: number;
-  estimatedCalories?: number;
-  totalCircuits: number;
-  exercisesPerCircuit: number;
-  setsPerCircuit: number;
-  intervalSeconds: number;
-  restSeconds: number;
-  circuits?: Circuit[];
-}
 
 // MetricChip component matching the Builder's style
 const MetricChip = ({ value, label, theme }: { value: string; label: string; theme: LightModeColors | DarkModeColors }) => (
@@ -202,38 +174,30 @@ const WorkoutsScreen = () => {
   const [workouts, setWorkouts] = useState<Workout[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
-  const loadWorkouts = async () => {
+  const loadWorkouts = useCallback(async () => {
     if (!user) return;
 
     try {
-      // Fetch all workouts - the backend will filter by authenticated user
       const response = await workoutsApi.getAll({});
-      console.log('[WorkoutsScreen] Loaded workouts:', response.data.length);
-      // Filter client-side to only show user's workouts
-      // Handle both snake_case and camelCase
-      const userWorkouts = response.data.filter(
-        (w: Workout) => w.createdBy === user.id
-      );
-      console.log('[WorkoutsScreen] User workouts after filter:', userWorkouts.length);
-      setWorkouts(userWorkouts);
+      // Public workouts by other people are readable too, so keep only our own
+      setWorkouts(response.data.filter((w) => w.createdBy === user.id));
+      setLoadFailed(false);
     } catch (error) {
       console.error('Failed to load workouts:', error);
+      setLoadFailed(true);
     } finally {
       setIsLoading(false);
       setRefreshing(false);
     }
-  };
-
-  useEffect(() => {
-    loadWorkouts();
   }, [user]);
 
-  // Reload workouts when screen comes into focus (e.g., after deleting a workout)
+  // Load on every focus, e.g. after deleting a workout
   useFocusEffect(
     useCallback(() => {
       loadWorkouts();
-    }, [user])
+    }, [loadWorkouts])
   );
 
   const onRefresh = () => {
@@ -266,6 +230,20 @@ const WorkoutsScreen = () => {
       params: {},
     });
   };
+
+  if (loadFailed && workouts.length === 0) {
+    return (
+      <EmptyState
+        title="Could Not Load Workouts"
+        description="Check your connection and try again."
+        buttonText="Try Again"
+        onPress={() => {
+          setIsLoading(true);
+          loadWorkouts();
+        }}
+      />
+    );
+  }
 
   if (workouts.length === 0) {
     return (

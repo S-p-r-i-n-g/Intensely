@@ -54,6 +54,24 @@ const shouldDetectSessionInUrl = (): boolean => {
   return params.has('code') || window.location.hash.includes('access_token');
 };
 
+/**
+ * True when the page was opened from an email link, whether or not the link
+ * turns out to be valid. Read before Supabase removes the parameters.
+ */
+export const openedFromAuthLink: boolean =
+  Platform.OS === 'web' &&
+  typeof window !== 'undefined' &&
+  (shouldDetectSessionInUrl() || /[?&#]error_code=/.test(window.location.href));
+
+/**
+ * Where password reset emails lead. Supabase only accepts addresses on its
+ * redirect list (Authentication > URL Configuration).
+ */
+export const PASSWORD_RESET_URL: string =
+  Platform.OS === 'web' && typeof window !== 'undefined'
+    ? window.location.origin
+    : 'intensely://reset-password';
+
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {
     storage: getStorage(),

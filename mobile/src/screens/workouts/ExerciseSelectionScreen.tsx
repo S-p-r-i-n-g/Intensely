@@ -7,14 +7,14 @@ import {
   FlatList,
   TextInput,
   ActivityIndicator,
-  Alert,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RouteProp } from '@react-navigation/native';
 import { HomeStackParamList } from '../../navigation/types';
 import { exercisesApi, favoritesApi } from '../../api';
-import type { Exercise, FavoriteExercise } from '../../types/api';
+import type { Exercise } from '../../types/api';
+import { showAlert } from '../../utils/alert';
 import { useTheme } from '../../theme';
 import { colors, spacing, borderRadius } from '../../tokens';
 import { HeartIcon } from 'react-native-heroicons/outline';
@@ -59,28 +59,17 @@ const ExerciseSelectionScreen = () => {
   const loadExercises = async () => {
     try {
       setIsLoading(true);
-      const response = await exercisesApi.getAll();
-      // Handle both response formats: direct array or nested data
-      const data = Array.isArray(response.data)
-        ? response.data
-        : response.data?.exercises || response.data?.data || [];
-      setExercises(data);
+      setExercises(await exercisesApi.getAll());
 
       // Load favorites (non-critical)
       try {
-        const favoritesResponse = await favoritesApi.getFavoriteExercises();
-        const favIds = new Set(
-          favoritesResponse.data
-            .map((fav: FavoriteExercise) => fav.exerciseId)
-            .filter(Boolean)
-        );
-        setFavoriteIds(favIds);
+        setFavoriteIds(new Set(await favoritesApi.getExerciseIds()));
       } catch {
         setFavoriteIds(new Set());
       }
     } catch (error: unknown) {
       console.error('Failed to load exercises:', error);
-      Alert.alert('Error', 'Could not load exercises. Please try again.');
+      showAlert('Error', 'Could not load exercises. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -112,7 +101,7 @@ const ExerciseSelectionScreen = () => {
 
     // Verified Only
     if (qf.verifiedOnly) {
-      filtered = filtered.filter((ex) => ex.isVerified ?? true);
+      filtered = filtered.filter((ex) => ex.isVerified);
     }
 
     // Search filter
@@ -122,8 +111,7 @@ const ExerciseSelectionScreen = () => {
         (ex) =>
           ex.name.toLowerCase().includes(query) ||
           ex.description?.toLowerCase().includes(query) ||
-          ex.primaryMuscles?.some((m: string) => m.toLowerCase().includes(query)) ||
-          ex.targetMuscleGroups?.some((muscle) => muscle.toLowerCase().includes(query))
+          ex.primaryMuscles?.some((m: string) => m.toLowerCase().includes(query))
       );
     }
 
@@ -157,7 +145,7 @@ const ExerciseSelectionScreen = () => {
 
   const confirmSelection = () => {
     if (selectedIds.length === 0) {
-      Alert.alert('No Exercises', 'Please select at least one exercise.');
+      showAlert('No Exercises', 'Please select at least one exercise.');
       return;
     }
 
@@ -171,6 +159,8 @@ const ExerciseSelectionScreen = () => {
       setsPerCircuit: route.params?.setsPerCircuit,
       workInterval: route.params?.workInterval,
       restInterval: route.params?.restInterval,
+      warmUp: route.params?.warmUp,
+      coolDown: route.params?.coolDown,
       isSynced: route.params?.isSynced,
       exercisesJson: route.params?.exercisesJson,
     });
@@ -195,9 +185,9 @@ const ExerciseSelectionScreen = () => {
         <View style={styles.cardContent}>
           <View style={styles.exerciseInfo}>
             <Text style={[styles.exerciseName, { color: theme.text.primary }]}>{item.name}</Text>
-            {item.targetMuscleGroups && item.targetMuscleGroups.length > 0 && (
+            {item.primaryMuscles.length > 0 && (
               <View style={styles.muscleGroupsContainer}>
-                {item.targetMuscleGroups.slice(0, 3).map((muscle) => (
+                {item.primaryMuscles.slice(0, 3).map((muscle) => (
                   <View key={muscle} style={[styles.muscleTag, { backgroundColor: theme.background.tertiary }]}>
                     <Text style={[styles.muscleTagText, { color: theme.text.secondary }]}>{muscle}</Text>
                   </View>

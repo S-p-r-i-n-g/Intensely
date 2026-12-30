@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { supabase } from '../config/supabase';
+import { Linking, Platform } from 'react-native';
+import { openedFromAuthLink, supabase } from '../config/supabase';
 import { usersApi } from '../api';
 import { User as ApiUser } from '../types/api';
 import { User, Session, Subscription } from '@supabase/supabase-js';
@@ -16,6 +17,10 @@ interface AuthState {
   isLoading: boolean;
   isInitialized: boolean;
   authListener: { subscription: Subscription } | null;
+  // Signed in through a password reset link, new password not chosen yet
+  isRecoveringPassword: boolean;
+  // An email link was opened but did not sign the user in
+  authLinkFailed: boolean;
 
   // Actions
   initialize: () => Promise<void>;
@@ -23,7 +28,35 @@ interface AuthState {
   signUp: (email: string, password: string, userData?: { firstName?: string; lastName?: string }) => Promise<void>;
   signOut: () => Promise<void>;
   syncProfile: () => Promise<void>;
+  finishPasswordRecovery: () => void;
 }
+
+/**
+ * iOS and Android: sign in from email links such as
+ * intensely://reset-password?code=... On web, Supabase reads the URL itself.
+ */
+let isListeningForAuthLinks = false;
+const listenForAuthLinks = async (): Promise<void> => {
+  if (isListeningForAuthLinks) return;
+  isListeningForAuthLinks = true;
+
+  const handleUrl = async (url: string | null) => {
+    if (!url) return;
+    const code = /[?&]code=([^&#]+)/.exec(url)?.[1];
+    if (!code && !/[?&#]error_code=/.test(url)) return;
+
+    // A successful exchange signs in and fires PASSWORD_RECOVERY or SIGNED_IN
+    const failed = code
+      ? !!(await supabase.auth.exchangeCodeForSession(decodeURIComponent(code))).error
+      : true;
+    if (failed) useAuthStore.setState({ authLinkFailed: true });
+  };
+
+  Linking.addEventListener('url', ({ url }) => {
+    handleUrl(url).catch((error) => console.error('[AuthStore] Auth link failed:', error));
+  });
+  await handleUrl(await Linking.getInitialURL());
+};
 
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
@@ -32,6 +65,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   isLoading: false,
   isInitialized: false,
   authListener: null,
+  isRecoveringPassword: false,
+  authLinkFailed: false,
 
   /**
    * Initialize auth state
@@ -46,6 +81,39 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       if (existingListener) {
         existingListener.subscription?.unsubscribe();
       }
+
+      // Listen for auth changes (only set up once).
+      // Skip INITIAL_SESSION -- getSession() below handles it. Set up first,
+      // because PASSWORD_RECOVERY fires as soon as a reset link is processed.
+      //
+      // Never await a Supabase call in this callback. Supabase holds its auth
+      // lock until the callback finishes, and every Supabase call needs that
+      // lock, so awaiting one hangs all later requests. This fires each time
+      // the user returns to the browser tab, not only on sign in.
+      const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+        if (event === 'INITIAL_SESSION') return;
+
+        set({
+          user: session?.user ?? null,
+          session,
+          ...(event === 'PASSWORD_RECOVERY' && { isRecoveringPassword: true }),
+          ...(event === 'SIGNED_OUT' && { isRecoveringPassword: false }),
+          ...(session && { authLinkFailed: false }),
+        });
+
+        if (session) {
+          setTimeout(() => {
+            get().syncProfile().catch((err) => {
+              console.error('[AuthStore] Background profile sync failed:', err);
+            });
+          }, 0);
+        } else {
+          set({ profile: null });
+        }
+      });
+
+      // Store the listener for cleanup
+      set({ authListener: listener });
 
       // Get current session -- this reads from localStorage (fast) on normal
       // refreshes. Only slow when detectSessionInUrl triggers a code exchange.
@@ -64,36 +132,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         get().syncProfile().catch((err) => {
           console.error('[AuthStore] Background profile sync failed:', err);
         });
+      } else if (openedFromAuthLink) {
+        set({ authLinkFailed: true });
       }
 
-      // Listen for auth changes (only set up once).
-      // Skip INITIAL_SESSION -- getSession() above already handled it.
-      //
-      // Never await a Supabase call in this callback. Supabase holds its auth
-      // lock until the callback finishes, and every Supabase call needs that
-      // lock, so awaiting one hangs all later requests. This fires each time
-      // the user returns to the browser tab, not only on sign in.
-      const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
-        if (event === 'INITIAL_SESSION') return;
-
-        set({
-          user: session?.user ?? null,
-          session,
-        });
-
-        if (session) {
-          setTimeout(() => {
-            get().syncProfile().catch((err) => {
-              console.error('[AuthStore] Background profile sync failed:', err);
-            });
-          }, 0);
-        } else {
-          set({ profile: null });
-        }
-      });
-
-      // Store the listener for cleanup
-      set({ authListener: listener });
+      if (Platform.OS !== 'web') await listenForAuthLinks();
     } catch (error) {
       console.error('Failed to initialize auth:', error);
     } finally {
@@ -190,6 +233,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
+  finishPasswordRecovery: () => {
+    set({ isRecoveringPassword: false });
+  },
+
   /**
    * Sync profile with backend
    */
@@ -200,12 +247,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       // Also fetch preferences and merge into profile (best-effort)
       try {
-        const prefsResponse = await usersApi.getPreferences();
-        if (prefsResponse.status === 200) {
-          profile.preferences = prefsResponse.data;
-        }
-      } catch {
-        // Preferences table may not have a row yet for new users — not critical
+        profile.preferences = await usersApi.getPreferences();
+      } catch (error) {
+        console.warn('[AuthStore] Could not load preferences:', error);
       }
 
       set({ profile });

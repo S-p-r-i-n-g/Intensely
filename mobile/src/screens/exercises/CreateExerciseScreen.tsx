@@ -5,12 +5,13 @@ import {
   ScrollView,
   TextInput,
   TouchableOpacity,
-  Alert,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { ExercisesStackParamList } from '../../navigation/types';
+import { showAlert } from '../../utils/alert';
+import { getErrorMessage } from '../../utils/errors';
 import { useTheme } from '../../theme';
 import { Text, Accordion, MultiPillSelector } from '../../components/ui';
 import { exercisesApi } from '../../api';
@@ -114,11 +115,11 @@ const CreateExerciseScreen = () => {
   const handleSave = async () => {
     // Validation
     if (!name.trim()) {
-      Alert.alert('Required', 'Please enter an exercise name.');
+      showAlert('Required', 'Please enter an exercise name.');
       return;
     }
     if (primaryMuscles.length === 0) {
-      Alert.alert('Required', 'Please select at least one target muscle.');
+      showAlert('Required', 'Please select at least one target muscle.');
       return;
     }
 
@@ -132,24 +133,23 @@ const CreateExerciseScreen = () => {
         difficulty,
         primaryMuscles,
         equipment,
-        // Split text by newlines to create the string[] expected by backend
+        // Split text by newlines to create the string[] the database stores
         instructions: instructionsText.trim() ? instructionsText.split('\n').filter(line => line.trim()) : [],
       };
 
-      if (isEditMode && editingExercise) {
+      if (editingExercise?.id) {
         await exercisesApi.update(editingExercise.id, exerciseData);
-        Alert.alert('Success', 'Exercise updated successfully!');
+        showAlert('Success', 'Exercise updated successfully!');
       } else {
         await exercisesApi.create(exerciseData);
-        Alert.alert('Success', 'Exercise created successfully!');
+        showAlert('Success', 'Exercise created successfully!');
       }
 
       // Navigate back immediately - list will refresh via useFocusEffect
       navigation.goBack();
     } catch (error: unknown) {
       console.error('Failed to save exercise:', error);
-      const message = error.response?.data?.message || 'Failed to save exercise. Please try again.';
-      Alert.alert('Error', message);
+      showAlert('Error', getErrorMessage(error));
     } finally {
       setIsLoading(false);
     }

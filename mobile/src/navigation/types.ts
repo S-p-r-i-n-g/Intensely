@@ -42,6 +42,8 @@ export type HomeStackParamList = {
     setsPerCircuit?: number;
     workInterval?: number;
     restInterval?: number;
+    warmUp?: number;
+    coolDown?: number;
     isSynced?: boolean;
     exercisesJson?: string; // JSON-encoded Record<number, string[]> for all circuits
   };
@@ -54,6 +56,8 @@ export type HomeStackParamList = {
     setsPerCircuit?: number;
     workInterval?: number;
     restInterval?: number;
+    warmUp?: number;
+    coolDown?: number;
     isSynced?: boolean;
     exercisesJson?: string; // JSON-encoded Record<number, string[]> for all circuits
   };
@@ -93,6 +97,7 @@ export type ProfileStackParamList = {
 export type RootStackParamList = {
   Auth: NavigatorScreenParams<AuthStackParamList>;
   Main: NavigatorScreenParams<DrawerParamList>;
+  ResetPassword: undefined;
 };
 
 // Helper types for navigation

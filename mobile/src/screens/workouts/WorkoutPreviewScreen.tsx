@@ -6,7 +6,6 @@ import {
   StyleSheet,
   ScrollView,
   ActivityIndicator,
-  Alert,
   Modal,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -15,6 +14,7 @@ import { RouteProp } from '@react-navigation/native';
 import { WorkoutsStackParamList } from '../../navigation/types';
 import { workoutsApi } from '../../api';
 import type { Workout } from '../../types/api';
+import { showAlert } from '../../utils/alert';
 import { useTheme } from '../../theme';
 import { colors, spacing, borderRadius } from '../../tokens';
 import { DIFFICULTY_COLORS, DifficultyLevel } from '../../hooks/useWorkoutBuilder';
@@ -47,11 +47,11 @@ const WorkoutPreviewScreen = () => {
   const loadWorkout = async () => {
     try {
       setIsLoading(true);
-      const response = await workoutsApi.getById(route.params.workoutId);
+      const response = await workoutsApi.getByIdWithCircuits(route.params.workoutId);
       setWorkout(response.data);
     } catch (error: unknown) {
       console.error('Failed to load workout:', error);
-      Alert.alert('Error', 'Could not load workout details');
+      showAlert('Error', 'Could not load workout details');
       navigation.goBack();
     } finally {
       setIsLoading(false);
@@ -82,13 +82,12 @@ const WorkoutPreviewScreen = () => {
       setIsDeleting(true);
       await workoutsApi.delete(workout.id);
       setShowDeleteModal(false);
-      Alert.alert('Success', 'Workout deleted successfully');
       navigation.goBack();
     } catch (error: unknown) {
       console.error('Failed to delete workout:', error);
-      Alert.alert(
+      showAlert(
         'Error',
-        error.response?.data?.message || 'Could not delete workout. Please try again.'
+        'Could not delete workout. Please try again.'
       );
     } finally {
       setIsDeleting(false);
@@ -156,12 +155,14 @@ const WorkoutPreviewScreen = () => {
           </Text>
           <Text style={[styles.metricLabel, { color: theme.text.secondary }]}>Duration</Text>
         </View>
-        <View style={[styles.metricCard, { backgroundColor: theme.background.secondary }]}>
-          <Text style={[styles.metricValue, { color: theme.text.primary }]}>
-            {workout.estimatedCalories} cal
-          </Text>
-          <Text style={[styles.metricLabel, { color: theme.text.secondary }]}>Est. Calories</Text>
-        </View>
+        {workout.estimatedCalories != null && (
+          <View style={[styles.metricCard, { backgroundColor: theme.background.secondary }]}>
+            <Text style={[styles.metricValue, { color: theme.text.primary }]}>
+              {workout.estimatedCalories} cal
+            </Text>
+            <Text style={[styles.metricLabel, { color: theme.text.secondary }]}>Est. Calories</Text>
+          </View>
+        )}
         <View style={[styles.metricCard, { backgroundColor: theme.background.secondary }]}>
           <Text style={[styles.metricValue, { color: getDifficultyColor(workout.difficultyLevel) }]}>
             {capitalize(workout.difficultyLevel)}
