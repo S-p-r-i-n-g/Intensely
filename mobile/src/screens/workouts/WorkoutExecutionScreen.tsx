@@ -17,6 +17,7 @@ import axios from 'axios';
 import { workoutsApi, sessionsApi } from '../../api';
 import type { Workout, CompletedWorkout } from '../../types/api';
 import { createUuid } from '../../utils/uuid';
+import { withTimeout } from '../../utils/timeout';
 import { useTheme } from '../../theme';
 import { colors, spacing, borderRadius } from '../../tokens';
 
@@ -24,6 +25,9 @@ type NavigationProp = NativeStackNavigationProp<HomeStackParamList, 'WorkoutExec
 type RoutePropType = RouteProp<HomeStackParamList, 'WorkoutExecution'>;
 
 const { width } = Dimensions.get('window');
+
+// The controls are disabled while saving, so a save must never wait forever
+const SAVE_TIMEOUT_MS = 15000;
 
 type IntervalType = 'work' | 'rest' | 'circuitRest';
 
@@ -255,7 +259,7 @@ const WorkoutExecutionScreen = () => {
 
     setIsSaving(true);
     try {
-      await sessionsApi.saveCompleted(completed);
+      await withTimeout(sessionsApi.saveCompleted(completed), SAVE_TIMEOUT_MS, 'Saving timed out');
 
       setSaveFailed(false);
       navigation.replace('WorkoutComplete', {
