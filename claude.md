@@ -40,3 +40,5 @@ Before concluding a task, verify:
 2. Did I use the Design System `ui/` components from `mobile/src/components/ui/`?
 3. Did I prevent layout shifts with Skeleton loaders?
 4. Is the code strictly typed without `any`?
+5. Do `npm run typecheck` and `npm test` pass in `mobile/`? GitHub runs both on every pull request.
+6. Did I commit `mobile/package-lock.json` after changing dependencies? CI and Vercel install exactly what it lists.

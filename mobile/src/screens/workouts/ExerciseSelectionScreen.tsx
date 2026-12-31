@@ -420,7 +420,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   emptyContainer: {
-    paddingVertical: spacing[15],
+    paddingVertical: spacing[16],
     alignItems: 'center',
     paddingHorizontal: spacing[8],
   },

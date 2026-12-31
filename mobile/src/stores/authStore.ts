@@ -303,10 +303,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             email: user.email || '',
             firstName: user.user_metadata?.firstName || null,
             lastName: user.user_metadata?.lastName || null,
+            fitnessLevel: 'beginner',
             createdAt: user.created_at,
-            updatedAt: new Date().toISOString(),
             preferences: null,
-          } as ApiUser,
+          },
         });
       }
     }

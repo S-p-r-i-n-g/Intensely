@@ -5,7 +5,7 @@
  */
 
 import React, { useEffect, useRef } from 'react';
-import { View, StyleSheet, ViewStyle, Animated } from 'react-native';
+import { View, StyleSheet, ViewStyle, Animated, DimensionValue } from 'react-native';
 import { colors, lightMode } from '../../tokens/colors';
 import { borderRadius } from '../../tokens/spacing';
 import { spacing } from '../../tokens/spacing';
@@ -13,7 +13,7 @@ import { shadows } from '../../tokens/shadows';
 import { animations } from '../../tokens/animation';
 
 interface SkeletonLoaderProps {
-  width?: number | string;
+  width?: DimensionValue;
   height?: number;
   borderRadius?: number;
   style?: ViewStyle;
