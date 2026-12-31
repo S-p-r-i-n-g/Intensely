@@ -194,7 +194,7 @@ const WorkoutHistoryScreen = () => {
           </View>
         ) : isLoadingMore ? (
           <ActivityIndicator style={styles.footer} color={colors.primary[500]} />
-        ) : null
+        ) : undefined
       }
     />
   );

@@ -76,7 +76,7 @@ Full-screen guided workout experience:
 
 ### Prerequisites
 
-- Node.js 20.19.4+
+- Node.js 22.13+
 - npm
 - Xcode (Mac) for iOS, Android Studio for Android, or a web browser
 

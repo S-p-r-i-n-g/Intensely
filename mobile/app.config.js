@@ -7,7 +7,6 @@ module.exports = {
     orientation: "portrait",
     icon: "./assets/icon.png",
     userInterfaceStyle: "automatic",
-    newArchEnabled: true,
     splash: {
       image: "./assets/splash-icon.png",
       resizeMode: "contain",
@@ -22,10 +21,11 @@ module.exports = {
         foregroundImage: "./assets/adaptive-icon.png",
         backgroundColor: "#ffffff"
       },
-      edgeToEdgeEnabled: true,
       predictiveBackGestureEnabled: false
     },
     web: {
+      // One page that loads the whole app. vercel.json sends every address to it.
+      output: "single",
       favicon: "./assets/favicon.png",
     },
     extra: {
