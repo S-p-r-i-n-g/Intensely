@@ -71,4 +71,16 @@ export const photosApi = {
     await savePath(userId, null);
     await deleteFile(path);
   },
+
+  /** Deletes every photo the user has stored. Throws on failure. */
+  removeAll: async (userId: string): Promise<void> => {
+    const bucket = supabase.storage.from(BUCKET);
+    const { data: files, error } = await bucket.list(userId, { limit: 1000 });
+    if (error) throw error;
+    if (files.length === 0) return;
+
+    const { error: removeError } = await bucket.remove(files.map(({ name }) => `${userId}/${name}`));
+    if (removeError) throw removeError;
+    links.clear();
+  },
 };
