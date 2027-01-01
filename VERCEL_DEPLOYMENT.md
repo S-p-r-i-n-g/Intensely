@@ -81,7 +81,7 @@ vercel --prod
 
 ```
 mobile/
-├── app.json              # Expo configuration
+├── app.config.js         # Expo configuration
 ├── package.json          # Dependencies + build scripts
 ├── vercel.json           # Vercel deployment config
 ├── .env.example          # Environment variables template
@@ -289,7 +289,7 @@ npm install react-native-web react-dom
 
 **Solution:**
 - Verify assets in `assets/` directory
-- Check `app.json` paths are correct
+- Check `app.config.js` paths are correct
 - Ensure assets bundled during build
 - Test with `expo export --platform web` locally
 

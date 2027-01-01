@@ -169,14 +169,6 @@ node scripts/verify-rls.js
 
 ## Scripts
 
-Two utility scripts are available:
-
-### Apply RLS Migration
-```bash
-node scripts/apply-rls-migration.js
-```
-Applies the RLS migration to the database. Only needed if rolling back and reapplying.
-
 ### Verify RLS
 ```bash
 node scripts/verify-rls.js

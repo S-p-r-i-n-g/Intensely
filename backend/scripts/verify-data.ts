@@ -10,18 +10,11 @@ const prisma = new PrismaClient({ adapter });
 async function main() {
   console.log('🔍 Verifying database contents...\n');
 
-  // Check workout objectives
-  const objectives = await prisma.workoutObjective.findMany({
-    orderBy: { displayOrder: 'asc' }
-  });
-  console.log(`✅ Workout Objectives: ${objectives.length}`);
-  objectives.forEach(obj => console.log(`   - ${obj.name} (${obj.slug})`));
-
   // Check exercise families
   const families = await prisma.exerciseFamily.findMany({
     orderBy: { name: 'asc' }
   });
-  console.log(`\n✅ Exercise Families: ${families.length}`);
+  console.log(`✅ Exercise Families: ${families.length}`);
   families.forEach(fam => console.log(`   - ${fam.name}`));
 
   // Check exercises

@@ -37,7 +37,7 @@ Full-screen guided workout experience:
 - Exercise name, instructions, and target muscle groups
 - Pause, resume, skip, previous, and quit controls
 - Elapsed time tracking
-- Summary with duration and estimated calories on completion (needs the backend API, see [Configuration](#configuration))
+- Summary with duration and estimated calories on completion
 
 ### Exercise Library
 
@@ -68,7 +68,7 @@ Full-screen guided workout experience:
 ## Project Structure
 
 - `mobile/` — The Expo app for iOS, Android, and web. All app code lives in `mobile/src/`.
-- `backend/` — Express and Prisma API
+- `backend/` — Database schema, migrations and data scripts (Prisma). There is no API server
 - `animation-pipeline/` — Scripts that generate the exercise animations
 - `docs/` — Guides and design documentation
 
@@ -107,7 +107,7 @@ EXPO_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
 EXPO_PUBLIC_CDN_BASE_URL=your-animation-cdn-url   # optional, for exercise animations
 ```
 
-The app reads and writes exercises, workouts, favorites, and profiles directly in Supabase. Workout session tracking uses the API in `backend/`. Set its URL in `mobile/src/config/env.ts`, where the production URL is still a placeholder.
+The app reads and writes exercises, workouts, favorites, and profiles directly in Supabase. There is no separate API server.
 
 ## Tech Stack
 
@@ -115,7 +115,6 @@ The app reads and writes exercises, workouts, favorites, and profiles directly i
 - **TypeScript**
 - **React Navigation** (drawer + stack navigators)
 - **Supabase** (authentication and data)
-- **Axios** (backend API client)
 - **Zustand** (state management)
 - **AsyncStorage** (session persistence on iOS and Android)
 
