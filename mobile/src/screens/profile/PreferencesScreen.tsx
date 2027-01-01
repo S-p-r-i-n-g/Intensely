@@ -119,9 +119,7 @@ const PreferencesScreen = () => {
 
       {/* Circuits & Sets */}
       <View style={styles.section}>
-        <View style={styles.stepperRow}>
-          <View style={styles.stepperHalf}>
-            <Stepper
+        <Stepper
               label="Circuits"
               value={circuits}
               onIncrease={() => setCircuits(circuits + 1)}
@@ -129,10 +127,9 @@ const PreferencesScreen = () => {
               min={1}
               max={10}
               size="small"
+ inline
             />
-          </View>
-          <View style={styles.stepperHalf}>
-            <Stepper
+          <Stepper
               label="Sets"
               value={sets}
               onIncrease={() => setSets(sets + 1)}
@@ -140,9 +137,8 @@ const PreferencesScreen = () => {
               min={1}
               max={5}
               size="small"
+ inline
             />
-          </View>
-        </View>
       </View>
 
       {/* Work */}
@@ -217,13 +213,6 @@ const styles = StyleSheet.create({
   },
   section: {
     paddingHorizontal: spacing[5],
-  },
-  stepperRow: {
-    flexDirection: 'row',
-    gap: spacing[4],
-  },
-  stepperHalf: {
-    flex: 1,
   },
   buttonContainer: {
     padding: spacing[5],

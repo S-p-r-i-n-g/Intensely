@@ -39,7 +39,7 @@ export const Input: React.FC<InputProps> = ({
     styles.input,
     {
       backgroundColor: theme.background.secondary,
-      borderColor: error ? colors.error[500] : isFocused ? colors.primary[500] : theme.border.medium,
+      borderColor: error ? theme.status.danger : isFocused ? theme.interactive.text : theme.border.medium,
       color: theme.text.primary,
     },
     error && styles.inputError,
@@ -64,7 +64,7 @@ export const Input: React.FC<InputProps> = ({
       />
 
       {error && (
-        <Text variant="bodySmall" style={styles.errorText}>
+        <Text variant="bodySmall" style={[styles.errorText, { color: theme.status.danger }]}>
           {error}
         </Text>
       )}
@@ -106,7 +106,6 @@ const styles = StyleSheet.create({
     borderWidth: 2,
   },
   errorText: {
-    color: colors.error[500],
     marginTop: spacing[1],
   },
   helperText: {

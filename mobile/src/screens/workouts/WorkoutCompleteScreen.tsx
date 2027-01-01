@@ -65,13 +65,13 @@ const WorkoutCompleteScreen = () => {
         {/* Stats Cards */}
         <View style={styles.statsContainer}>
           <View style={[styles.statCard, { backgroundColor: theme.background.tertiary }]}>
-            <Text style={styles.statValue}>{formatDuration(durationSeconds)}</Text>
+            <Text style={[styles.statValue, { color: theme.interactive.text }]}>{formatDuration(durationSeconds)}</Text>
             <Text style={[styles.statLabel, { color: theme.text.secondary }]}>Duration</Text>
           </View>
 
           {!!caloriesBurned && (
             <View style={[styles.statCard, { backgroundColor: theme.background.tertiary }]}>
-              <Text style={styles.statValue}>{caloriesBurned}</Text>
+              <Text style={[styles.statValue, { color: theme.interactive.text }]}>{caloriesBurned}</Text>
               <Text style={[styles.statLabel, { color: theme.text.secondary }]}>Calories Burned</Text>
             </View>
           )}
@@ -106,7 +106,7 @@ const WorkoutCompleteScreen = () => {
           style={styles.linkButton}
           onPress={goToHistory}
         >
-          <Text style={styles.linkText}>View Workout History →</Text>
+          <Text style={[styles.linkText, { color: theme.interactive.text }]}>View Workout History →</Text>
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
@@ -155,7 +155,6 @@ const styles = StyleSheet.create({
   statValue: {
     fontSize: 32,
     fontWeight: 'bold',
-    color: colors.primary[500],
     marginBottom: spacing[2],
   },
   statLabel: {
@@ -206,7 +205,6 @@ const styles = StyleSheet.create({
   },
   linkText: {
     fontSize: 16,
-    color: colors.primary[500],
     fontWeight: '600',
   },
 });

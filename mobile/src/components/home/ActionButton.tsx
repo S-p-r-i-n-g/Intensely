@@ -1,10 +1,11 @@
 import React from 'react';
 import { TouchableOpacity, Text, StyleSheet, ViewStyle } from 'react-native';
-import { spacing } from '../../tokens';
+import { useTheme } from '../../theme';
 
 interface ActionButtonProps {
   title: string;
-  icon?: React.ReactNode;
+  /** An icon component, such as one from Heroicons */
+  icon?: React.ComponentType<{ size?: number; color?: string }>;
   variant?: 'primary' | 'secondary';
   onPress: () => void;
   style?: ViewStyle;
@@ -13,29 +14,34 @@ interface ActionButtonProps {
 
 export const ActionButton: React.FC<ActionButtonProps> = ({
   title,
-  icon,
+  icon: Icon,
   variant = 'secondary',
   onPress,
   style,
   testID,
 }) => {
+  const { theme } = useTheme();
   const isPrimary = variant === 'primary';
+  const contentColor = isPrimary ? theme.interactive.onPrimary : theme.text.primary;
 
   return (
     <TouchableOpacity
       style={[
         styles.button,
-        isPrimary ? styles.primaryButton : styles.secondaryButton,
+        isPrimary
+          ? { backgroundColor: theme.interactive.primary, borderColor: theme.interactive.primary }
+          : { backgroundColor: theme.background.elevated, borderColor: theme.border.strong },
         style,
       ]}
       onPress={onPress}
       testID={testID}
       activeOpacity={0.8}
+      accessibilityRole="button"
     >
-      <Text style={[styles.buttonText, isPrimary ? styles.primaryText : styles.secondaryText]}>
+      <Text style={[styles.buttonText, { color: contentColor }]}>
         {title}
       </Text>
-      {icon && <>{icon}</>}
+      {Icon && <Icon size={24} color={contentColor} />}
     </TouchableOpacity>
   );
 };
@@ -47,26 +53,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 18,
     borderRadius: 100, // Pill shape
+    borderWidth: 1,
     marginBottom: 12,
     gap: 10,
-  },
-  primaryButton: {
-    backgroundColor: '#000000',
-  },
-  secondaryButton: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
   },
   buttonText: {
     fontSize: 16,
     fontWeight: '600',
-  },
-  primaryText: {
-    color: '#FFFFFF',
-  },
-  secondaryText: {
-    color: '#000000',
   },
 });
 

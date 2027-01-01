@@ -105,17 +105,21 @@ export const lightMode = {
 };
 ```
 
-### Timer Colors (High Contrast)
+### Timer, Status and Brand Text Colors
 
-```javascript
-export const timerColors = {
-  active: '#00FF00',      // Bright green for exercise intervals
-  rest: '#FFD700',        // Gold for rest periods
-  ready: '#FF6600',       // Orange for get-ready countdown
-  paused: '#94A3B8',      // Muted for paused state
-  background: '#000000',  // Pure black for timer screen
-};
-```
+These change with light and dark mode, so read them from `theme`, never from `colors` directly.
+
+| Theme value | Light | Dark | Use |
+|---|---|---|---|
+| `timer.work` | #D92D20 | #F97066 | Work intervals |
+| `timer.rest` | #1D4ED8 | #60A5FA | Rest intervals. Blue, because red and green look alike with red-green color blindness |
+| `interactive.text` | #D92D20 | #F97066 | Red links and icons |
+| `interactive.onPrimary` | #FFFFFF | #FFFFFF | Text on a red button |
+| `interactive.toggleOff` | #64748B | #64748B | Track of a toggle that is off |
+| `status.danger` | #B91C1C | #FCA5A5 | Errors and destructive actions |
+| `status.success` | #15803D | #4ADE80 | Success messages |
+
+The timer always shows the word "WORK" or "REST" next to the color.
 
 ---
 
@@ -291,19 +295,19 @@ Final Score = Volume Score × Intensity Multiplier × Exercise Multiplier
    - Advanced exercises = 3
    - Default (no exercises): 1.5
 
-### Difficulty Categories & Colors
+### Difficulty Categories
 
-| Level        | Score Range | Color Token    | Hex       |
-|--------------|-------------|----------------|-----------|
-| Beginner     | < 5         | success.500    | #15803D   |
-| Intermediate | 5 - 12      | accent.500     | #1D4ED8   |
-| Advanced     | > 12        | primary.500    | #D92D20   |
+| Level        | Score Range | Shown as            |
+|--------------|-------------|---------------------|
+| Beginner     | < 5         | 1 of 3 bars filled  |
+| Intermediate | 5 - 12      | 2 of 3 bars filled  |
+| Advanced     | > 12        | 3 of 3 bars filled  |
 
 ### Implementation Notes
-- Display difficulty badge with **both label and color** (Universal Design compliance)
+- Show difficulty with `DifficultyLabel`: bars plus the word, and no color
 - Update in real-time as user modifies workout settings
 - Persist calculated difficulty when saving workout
-- Use consistent colors across Builder, Preview, and List screens
+- Use the same component on the Builder, Preview, and List screens
 
 ---
 

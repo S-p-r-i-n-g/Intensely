@@ -32,6 +32,7 @@ export const ExercisesStackNavigator = () => {
         name="ExercisesList"
         component={ExercisesListScreen}
         options={{
+          title: 'Exercises', // Names the back button on iOS
           headerShown: false,
         }}
       />

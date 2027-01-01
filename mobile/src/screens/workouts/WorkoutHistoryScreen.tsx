@@ -183,7 +183,7 @@ const WorkoutHistoryScreen = () => {
         <RefreshControl
           refreshing={isRefreshing}
           onRefresh={handleRefresh}
-          tintColor={colors.primary[500]}
+          tintColor={theme.interactive.text}
         />
       }
       ListFooterComponent={
@@ -193,7 +193,7 @@ const WorkoutHistoryScreen = () => {
             <Button variant="ghost" onPress={handleRetry}>Try Again</Button>
           </View>
         ) : isLoadingMore ? (
-          <ActivityIndicator style={styles.footer} color={colors.primary[500]} />
+          <ActivityIndicator style={styles.footer} color={theme.interactive.text} />
         ) : undefined
       }
     />

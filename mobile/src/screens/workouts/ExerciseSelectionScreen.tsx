@@ -149,8 +149,8 @@ const ExerciseSelectionScreen = () => {
       return;
     }
 
-    // Navigate back to NewWorkout with selected IDs and full state
-    navigation.navigate('NewWorkout', {
+    // Return to the builder that opened this screen. navigate() would open a second one.
+    navigation.popTo('NewWorkout', {
       workoutId: route.params?.workoutId,
       selectedExerciseIds: selectedIds,
       circuitIndex: route.params?.circuitIndex ?? 0,
@@ -214,7 +214,7 @@ const ExerciseSelectionScreen = () => {
   if (isLoading) {
     return (
       <View style={[styles.centerContainer, { backgroundColor: theme.background.primary }]}>
-        <ActivityIndicator size="large" color={colors.primary[500]} />
+        <ActivityIndicator size="large" color={theme.interactive.text} />
         <Text style={[styles.loadingText, { color: theme.text.secondary }]}>Loading exercises...</Text>
       </View>
     );
@@ -277,7 +277,7 @@ const ExerciseSelectionScreen = () => {
         </Text>
         {selectedIds.length > 0 && (
           <TouchableOpacity onPress={() => setSelectedIds([])}>
-            <Text style={styles.clearText}>Clear All</Text>
+            <Text style={[styles.clearText, { color: theme.interactive.text }]}>Clear All</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -367,7 +367,6 @@ const styles = StyleSheet.create({
   },
   clearText: {
     fontSize: 14,
-    color: colors.primary[500],
     fontWeight: '600',
   },
   listContent: {

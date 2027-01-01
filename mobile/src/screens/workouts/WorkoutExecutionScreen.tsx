@@ -203,6 +203,7 @@ const WorkoutExecutionScreen = () => {
     currentExerciseIndex +
     // The last exercise of the set is done once its rest or the cool-down starts
     (intervalType === 'rest' || intervalType === 'coolDown' ? 1 : 0);
+  const timerColor = intervalType === 'work' ? theme.timer.work : theme.timer.rest;
   const progressPercentage = (completedExercises / totalExercises) * 100;
 
   const formatTime = (seconds: number): string => {
@@ -220,7 +221,7 @@ const WorkoutExecutionScreen = () => {
           onPress={handleQuit}
           disabled={isSaving}
           style={styles.quitButton}
-          textStyle={styles.quitButtonText}
+          textStyle={{ ...styles.quitButtonText, color: theme.status.danger }}
           accessibilityLabel="Quit workout"
         >
           ✕ Quit
@@ -244,7 +245,7 @@ const WorkoutExecutionScreen = () => {
 
       {/* Progress Bar */}
       <View style={[styles.progressBarContainer, { backgroundColor: theme.border.medium }]}>
-        <View style={[styles.progressBar, { width: `${progressPercentage}%` }]} />
+        <View style={[styles.progressBar, { width: `${progressPercentage}%`, backgroundColor: theme.interactive.text }]} />
       </View>
 
       {/* Circuit/Set/Exercise Info */}
@@ -259,11 +260,11 @@ const WorkoutExecutionScreen = () => {
 
       {/* Main Timer Display */}
       <View style={styles.timerContainer}>
-        <Text style={styles.intervalLabel} color="tertiary">
+        <Text style={[styles.intervalLabel, { color: timerColor }]}>
           {INTERVAL_LABELS[intervalType]}
         </Text>
         <Text
-          style={[styles.timerText, intervalType === 'work' ? styles.timerWork : styles.timerRest]}
+          style={[styles.timerText, { color: timerColor }]}
           maxFontSizeMultiplier={1.2}
         >
           {formatTime(secondsRemaining)}
@@ -438,7 +439,6 @@ const styles = StyleSheet.create({
   },
   quitButtonText: {
     fontSize: 16,
-    color: colors.error[500],
     fontWeight: '600',
   },
   elapsedTime: {
@@ -453,7 +453,6 @@ const styles = StyleSheet.create({
   },
   progressBar: {
     height: '100%',
-    backgroundColor: colors.primary[500],
     borderRadius: 3,
   },
   infoContainer: {
@@ -475,7 +474,8 @@ const styles = StyleSheet.create({
     paddingVertical: spacing[5],
   },
   intervalLabel: {
-    fontSize: 18,
+    fontSize: 24,
+    lineHeight: 32,
     fontWeight: '700',
     letterSpacing: 2,
     marginBottom: spacing[4],
@@ -486,12 +486,6 @@ const styles = StyleSheet.create({
     lineHeight: 112,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
-  },
-  timerWork: {
-    color: colors.primary[500],
-  },
-  timerRest: {
-    color: colors.success[500],
   },
   exerciseContainer: {
     paddingHorizontal: spacing[5],
@@ -527,7 +521,7 @@ const styles = StyleSheet.create({
   },
   muscleTagText: {
     fontSize: 12,
-    color: colors.primary[500],
+    color: colors.primary[600],
     fontWeight: '600',
     textTransform: 'capitalize',
   },

@@ -20,17 +20,17 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import { HomeStackParamList } from '../../navigation/types';
-import { useWorkoutBuilder, DifficultyResult } from '../../hooks/useWorkoutBuilder';
+import { useWorkoutBuilder } from '../../hooks/useWorkoutBuilder';
 import { useAuthStore } from '../../stores';
 import { useWorkoutStore } from '../../stores/workoutStore';
 import { workoutsApi, exercisesApi } from '../../api';
 import type { Exercise, Circuit, CircuitExercise } from '../../types/api';
-import { Text, Button, PillSelector, Stepper } from '../../components/ui';
+import { Text, Button, DifficultyLabel, PillSelector, Stepper, Toggle } from '../../components/ui';
 import { SettingsAccordion } from '../../components/workout/SettingsAccordion';
+import { showAlert } from '../../utils/alert';
 import { useTheme } from '../../theme';
-import type { LightModeColors, DarkModeColors } from '../../tokens/colors';
 import { spacing, colors, borderRadius } from '../../tokens';
-import { PlayIcon, ArrowsRightLeftIcon, ChevronRightIcon, PencilIcon } from 'react-native-heroicons/outline';
+import { PlayIcon, ChevronRightIcon, PencilIcon } from 'react-native-heroicons/outline';
 
 type NavigationProp = NativeStackNavigationProp<HomeStackParamList, 'NewWorkout'>;
 type RoutePropType = RouteProp<HomeStackParamList, 'NewWorkout'>;
@@ -78,17 +78,6 @@ const difficultyToNumber = (difficulty: string): number => {
   }
 };
 
-const MetricChip = ({ value, label, theme }: { value: string; label: string; theme: LightModeColors | DarkModeColors }) => (
-  <View style={[styles.chip, { backgroundColor: theme.background.tertiary, borderColor: theme.border.strong }]}>
-    <Text variant="caption" style={[styles.chipValue, { color: theme.text.primary }]}>
-      {value}
-    </Text>
-    <Text variant="caption" style={[styles.chipLabel, { color: theme.text.secondary }]}>
-      {label}
-    </Text>
-  </View>
-);
-
 const NewWorkoutScreen = () => {
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<RoutePropType>();
@@ -108,6 +97,15 @@ const NewWorkoutScreen = () => {
   const [pendingStartImmediately, setPendingStartImmediately] = useState(false);
   const [exerciseMetadata, setExerciseMetadata] = useState<Map<string, { name: string; difficulty: number }>>(new Map());
 
+  const defaultSettings = {
+    work: preferences?.defaultIntervalSeconds ?? 30,
+    rest: preferences?.defaultRestSeconds ?? 60,
+    circuits: preferences?.defaultCircuits ?? 3,
+    sets: preferences?.defaultSets ?? 3,
+    warmUp: preferences?.defaultWarmUpSeconds ?? 0,
+    coolDown: preferences?.defaultCoolDownSeconds ?? 0,
+  };
+
   // Edit mode detection
   const isEditMode = !!route.params?.workoutId;
 
@@ -121,36 +119,30 @@ const NewWorkoutScreen = () => {
     toggleSettings,
     toggleExercises,
     loadWorkout,
-    getSettingsGroups,
-    getExercisesMetrics,
+    getSettingsSummary,
     getExerciseGroups,
     getEstimatedDuration,
     getActiveCircuitIndex,
     getCurrentExercises,
     getDifficulty,
-  } = useWorkoutBuilder({
-    settings: {
-      work: preferences?.defaultIntervalSeconds ?? 30,
-      rest: preferences?.defaultRestSeconds ?? 60,
-      circuits: preferences?.defaultCircuits ?? 3,
-      sets: preferences?.defaultSets ?? 3,
-      warmUp: preferences?.defaultWarmUpSeconds ?? 0,
-      coolDown: preferences?.defaultCoolDownSeconds ?? 0,
-    },
-  });
+  } = useWorkoutBuilder({ settings: defaultSettings });
 
   // Keep a ref to the current builder state for use inside event listeners
   // (avoids stale-closure issues with navigation.addListener callbacks).
   const stateRef = useRef(state);
   useEffect(() => { stateRef.current = state; }, [state]);
 
-  // Save draft to store on screen blur so the drawer can show "Resume Workout".
+  // A saved workout is no longer a draft
+  const isSavedRef = useRef(false);
+
+  // Save draft to store when leaving the screen so the drawer can show "Resume Workout".
   // Only persists when exercises have been added; clears the draft otherwise
   // so an empty new-workout screen never triggers the resume prompt.
   // Skipped entirely in edit mode — drafts are for new workouts only.
   useEffect(() => {
     if (isEditMode) return;
-    const unsubscribe = navigation.addListener('blur', () => {
+    const keepDraft = () => {
+      if (isSavedRef.current) return;
       const s = stateRef.current;
       const totalExercises = Object.values(s.exercises).reduce(
         (sum, ids) => sum + ids.length, 0
@@ -162,13 +154,21 @@ const NewWorkoutScreen = () => {
           setsPerCircuit: s.settings.sets,
           workInterval: s.settings.work,
           restInterval: s.settings.rest,
+          warmUp: s.settings.warmUp,
+          coolDown: s.settings.coolDown,
+          isSynced: s.isSynced,
           exercisesJson: JSON.stringify(s.exercises),
         });
       } else {
         clearDraft();
       }
-    });
-    return unsubscribe;
+    };
+    // Back removes the screen before blur reaches it, so listen for both
+    const unsubscribers = [
+      navigation.addListener('blur', keepDraft),
+      navigation.addListener('beforeRemove', keepDraft),
+    ];
+    return () => unsubscribers.forEach((unsubscribe) => unsubscribe());
   }, [navigation, isEditMode, saveDraft, clearDraft]);
 
   // Apply profile preferences as defaults if they arrive after initial render.
@@ -180,19 +180,11 @@ const NewWorkoutScreen = () => {
       preferences &&
       !preferencesApplied.current &&
       !isEditMode &&
-      !route.params?.selectedExerciseIds
+      !route.params?.selectedExerciseIds &&
+      !route.params?.exercisesJson
     ) {
       preferencesApplied.current = true;
-      loadWorkout({
-        settings: {
-          work: preferences.defaultIntervalSeconds ?? 30,
-          rest: preferences.defaultRestSeconds ?? 60,
-          circuits: preferences.defaultCircuits ?? 3,
-          sets: preferences.defaultSets ?? 3,
-          warmUp: preferences.defaultWarmUpSeconds ?? 0,
-          coolDown: preferences.defaultCoolDownSeconds ?? 0,
-        },
-      });
+      loadWorkout({ settings: defaultSettings });
     }
   }, [preferences, isEditMode]);
 
@@ -262,9 +254,10 @@ const NewWorkoutScreen = () => {
     hydrateWorkout();
   }, [isEditMode, route.params?.workoutId, loadAttempt]);
 
-  // Handle returning from exercise selection — restore full state
+  // Restore full state from a draft, or after returning from exercise selection
   useEffect(() => {
-    if (route.params?.selectedExerciseIds) {
+    const isDraft = !!route.params?.exercisesJson && !isEditMode;
+    if (route.params?.selectedExerciseIds || isDraft) {
       const circuitIndex = route.params.circuitIndex ?? 0;
 
       // Rebuild exercises map: start with persisted data, overlay the newly selected circuit
@@ -274,7 +267,9 @@ const NewWorkoutScreen = () => {
           restoredExercises = JSON.parse(route.params.exercisesJson);
         } catch {}
       }
-      restoredExercises[circuitIndex] = route.params.selectedExerciseIds;
+      if (route.params.selectedExerciseIds) {
+        restoredExercises[circuitIndex] = route.params.selectedExerciseIds;
+      }
 
       // Restore full workout state from route params
       loadWorkout({
@@ -292,7 +287,7 @@ const NewWorkoutScreen = () => {
         },
       });
     }
-  }, [route.params?.selectedExerciseIds, route.params?.circuitIndex]);
+  }, [route.params?.selectedExerciseIds, route.params?.circuitIndex, route.params?.exercisesJson]);
 
   // Fetch exercise metadata (names and difficulty) for IDs not in cache
   useEffect(() => {
@@ -436,13 +431,12 @@ const NewWorkoutScreen = () => {
         return;
       }
 
+      isSavedRef.current = true;
       clearDraft();
 
-      if (editedWorkoutId) {
-        // The saved workout has a new ID, so don't leave this screen in the
-        // stack pointing at the old one.
-        navigation.popToTop();
-      }
+      // Close the builder, so that New Workout starts empty and nothing points
+      // at the old ID of an edited workout
+      navigation.popToTop();
 
       if (startImmediately) {
         navigation.navigate('WorkoutExecution', { workoutId: savedWorkoutId });
@@ -488,15 +482,25 @@ const NewWorkoutScreen = () => {
     await performSave(modalName, pendingStartImmediately);
   };
 
-  const handleSyncToggle = useCallback(() => {
-    setSynced(!state.isSynced);
-  }, [state.isSynced, setSynced]);
+  const handleStartOver = () => {
+    showAlert('Start Over?', 'This clears the exercises and settings you chose.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Start Over',
+        style: 'destructive',
+        onPress: () => {
+          setSaveError(null);
+          loadWorkout({ name: '', isSynced: true, exercises: { 0: [] }, activeCircuitTab: 0, settings: defaultSettings });
+        },
+      },
+    ]);
+  };
 
   // Show loading state when hydrating workout for editing
   if (isHydrating) {
     return (
       <View style={[styles.loadingContainer, { backgroundColor: theme.background.primary }]}>
-        <ActivityIndicator size="large" color={colors.primary[500]} />
+        <ActivityIndicator size="large" color={theme.interactive.text} />
         <Text variant="body" style={{ color: theme.text.secondary, marginTop: spacing[4] }}>
           Loading workout...
         </Text>
@@ -523,7 +527,7 @@ const NewWorkoutScreen = () => {
     <View style={[styles.container, { backgroundColor: theme.background.primary }]}>
     {/* Pinned above the scroll area so it is visible wherever the user saved from */}
     {saveError && (
-      <Text variant="body" accessibilityRole="alert" style={styles.saveErrorText}>
+      <Text variant="body" accessibilityRole="alert" style={[styles.saveErrorText, { color: theme.status.danger }]}>
         {saveError}
       </Text>
     )}
@@ -546,7 +550,7 @@ const NewWorkoutScreen = () => {
             <Text variant="h1" style={{ color: theme.text.primary }}>
               {state.name}
             </Text>
-            <PencilIcon size={22} color={colors.primary[500]} style={{ marginLeft: 8 }} />
+            <PencilIcon size={22} color={theme.interactive.text} style={{ marginLeft: 8 }} />
           </TouchableOpacity>
         ) : (
           <Text variant="h1" style={{ color: theme.text.primary }}>
@@ -561,9 +565,7 @@ const NewWorkoutScreen = () => {
                 Est. {getEstimatedDuration()} min
               </Text>
               <View style={[styles.headerDot, { backgroundColor: theme.text.tertiary }]} />
-              <Text variant="body" style={[styles.difficultyText, { color: difficulty.color }]}>
-                {difficulty.label}
-              </Text>
+              <DifficultyLabel level={difficulty.level} size="large" />
             </View>
           );
         })()}
@@ -574,29 +576,10 @@ const NewWorkoutScreen = () => {
         <SettingsAccordion
           isOpen={state.isSettingsExpanded}
           onToggle={toggleSettings}
-          summary={(() => {
-            const groups = getSettingsGroups();
-            return (
-              <View style={styles.chipGroupRow}>
-                <View style={styles.chipGroup}>
-                  {groups.structure.map((m) => (
-                    <MetricChip key={m.label} value={m.value} label={m.label} theme={theme} />
-                  ))}
-                </View>
-                <View style={[styles.chipDivider, { backgroundColor: theme.border.strong }]} />
-                <View style={styles.chipGroup}>
-                  {groups.timing.map((m) => (
-                    <MetricChip key={m.label} value={m.value} label={m.label} theme={theme} />
-                  ))}
-                </View>
-              </View>
-            );
-          })()}
+          summary={getSettingsSummary()}
         >
           {/* Circuits & Sets */}
-          <View style={styles.settingsRow}>
-            <View style={styles.settingsHalf}>
-              <Stepper
+          <Stepper
                 label="Circuits"
                 value={state.settings.circuits}
                 onIncrease={() => setSetting('circuits', state.settings.circuits + 1)}
@@ -604,10 +587,9 @@ const NewWorkoutScreen = () => {
                 min={1}
                 max={10}
                 size="small"
+ inline
               />
-            </View>
-            <View style={styles.settingsHalf}>
-              <Stepper
+            <Stepper
                 label="Sets"
                 value={state.settings.sets}
                 onIncrease={() => setSetting('sets', state.settings.sets + 1)}
@@ -615,9 +597,8 @@ const NewWorkoutScreen = () => {
                 min={1}
                 max={5}
                 size="small"
+ inline
               />
-            </View>
-          </View>
 
           {/* Work */}
           <PillSelector
@@ -655,7 +636,7 @@ const NewWorkoutScreen = () => {
           <TouchableOpacity onPress={handleGoToPreferences} style={[styles.prefsHint, { borderTopColor: theme.border.light }]} activeOpacity={0.7}>
             <Text style={[styles.prefsHintText, { color: theme.text.tertiary }]}>
               Default settings can be changed in your{' '}
-              <Text style={[styles.prefsHintLink, { color: colors.primary[500] }]}>
+              <Text style={[styles.prefsHintLink, { color: theme.interactive.text }]}>
                 profile preferences
               </Text>
               .
@@ -705,23 +686,16 @@ const NewWorkoutScreen = () => {
         >
           {/* Sync toggle (when circuits > 1) */}
           {state.settings.circuits > 1 && (
-            <TouchableOpacity
-              style={[styles.syncToggle, { backgroundColor: theme.background.elevated }]}
-              onPress={handleSyncToggle}
-              activeOpacity={0.7}
-            >
-              <ArrowsRightLeftIcon size={20} color={colors.primary[500]} />
-              <View style={styles.syncToggleContent}>
-                <Text variant="body" style={[styles.syncToggleTitle, { color: theme.text.primary }]}>
-                  Sync all circuits?
-                </Text>
-              </View>
-              <View style={[styles.syncIndicator, state.isSynced && styles.syncIndicatorActive]}>
-                <Text variant="caption" style={styles.syncIndicatorText}>
-                  {state.isSynced ? 'ON' : 'OFF'}
-                </Text>
-              </View>
-            </TouchableOpacity>
+            <View style={styles.syncToggle}>
+              <Text variant="body" style={[styles.syncToggleTitle, { color: theme.text.primary }]}>
+                Same exercises in every circuit
+              </Text>
+              <Toggle
+                value={state.isSynced}
+                onValueChange={setSynced}
+                accessibilityLabel="Same exercises in every circuit"
+              />
+            </View>
           )}
 
           {/* Circuit tabs (when not synced and circuits > 1) */}
@@ -734,7 +708,7 @@ const NewWorkoutScreen = () => {
                       key={i}
                       style={[
                         styles.tab,
-                        { backgroundColor: theme.background.elevated },
+                        { backgroundColor: theme.background.tertiary },
                         state.activeCircuitTab === i && styles.tabActive,
                       ]}
                       onPress={() => setActiveTab(i)}
@@ -743,7 +717,7 @@ const NewWorkoutScreen = () => {
                         variant="bodySmall"
                         style={[
                           styles.tabText,
-                          { color: colors.secondary[300] },
+                          { color: theme.text.secondary },
                           state.activeCircuitTab === i && styles.tabTextActive,
                         ]}
                       >
@@ -753,7 +727,7 @@ const NewWorkoutScreen = () => {
                         variant="caption"
                         style={[
                           styles.tabCount,
-                          { color: colors.secondary[300] },
+                          { color: theme.text.secondary },
                           state.activeCircuitTab === i && styles.tabCountActive,
                         ]}
                       >
@@ -803,8 +777,8 @@ const NewWorkoutScreen = () => {
             <View style={styles.exerciseButtonContent}>
               {getCurrentExercises().length > 0 ? (
                 <>
-                  <PencilIcon size={18} color={colors.primary[500]} />
-                  <Text style={{ color: colors.primary[500], fontWeight: '600' }}>
+                  <PencilIcon size={18} color={theme.interactive.text} />
+                  <Text style={{ color: theme.interactive.text, fontWeight: '600' }}>
                     Edit Exercises
                   </Text>
                 </>
@@ -848,6 +822,12 @@ const NewWorkoutScreen = () => {
             <Text style={styles.buttonText}>Save & Start</Text>
           </View>
         </Button>
+
+        {!isEditMode && Object.values(state.exercises).some((ids) => ids.length > 0) && (
+          <Button variant="ghost" onPress={handleStartOver} disabled={isLoading}>
+            Start Over
+          </Button>
+        )}
       </View>
 
       {/* Name Modal */}
@@ -922,7 +902,6 @@ const styles = StyleSheet.create({
     marginBottom: spacing[4],
   },
   saveErrorText: {
-    color: colors.error[500],
     textAlign: 'center',
     paddingHorizontal: spacing[5],
     paddingVertical: spacing[3],
@@ -950,81 +929,20 @@ const styles = StyleSheet.create({
     borderRadius: 2,
     marginHorizontal: spacing[2],
   },
-  difficultyText: {
-    fontWeight: '600',
-  },
   section: {
     paddingHorizontal: spacing[5],
     marginBottom: spacing[4],
   },
-  chipGroupRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[4],
-  },
-  chipGroup: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing[2],
-  },
-  chipDivider: {
-    width: 1,
-    height: 16,
-  },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[1],
-    paddingHorizontal: spacing[2],
-    paddingVertical: 2,
-    borderRadius: borderRadius.sm,
-    borderWidth: 1,
-  },
-  chipValue: {
-    fontWeight: '700',
-    fontSize: 10,
-    textTransform: 'uppercase',
-  },
-  chipLabel: {
-    fontWeight: '400',
-    fontSize: 10,
-    textTransform: 'uppercase',
-  },
-  settingsRow: {
-    flexDirection: 'row',
-    gap: spacing[4],
-    marginBottom: spacing[2],
-  },
-  settingsHalf: {
-    flex: 1,
-  },
   syncToggle: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: spacing[4],
-    borderRadius: borderRadius.md,
+    justifyContent: 'space-between',
+    paddingVertical: spacing[2],
     gap: spacing[3],
   },
-  syncToggleContent: {
-    flex: 1,
-  },
   syncToggleTitle: {
+    flex: 1,
     fontWeight: '600',
-    marginBottom: 2,
-  },
-  syncIndicator: {
-    backgroundColor: colors.secondary[300],
-    paddingHorizontal: spacing[3],
-    paddingVertical: spacing[1],
-    borderRadius: borderRadius.full,
-  },
-  syncIndicatorActive: {
-    backgroundColor: colors.primary[500],
-  },
-  syncIndicatorText: {
-    color: '#FFFFFF',
-    fontWeight: '600',
-    fontSize: 11,
   },
   circuitTabsInSection: {
     marginVertical: spacing[3],
@@ -1053,7 +971,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
   tabCountActive: {
-    color: 'rgba(255, 255, 255, 0.8)',
+    color: '#FFFFFF',
   },
   summaryExerciseList: {
     gap: spacing[1],

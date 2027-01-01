@@ -35,7 +35,7 @@ const HomeScreen = () => {
           <ActionButton
             title="Start Workout"
             variant="primary"
-            icon={<PlayIcon size={24} color="#FFFFFF" />}
+            icon={PlayIcon}
             onPress={() => navigation.navigate('Workouts', {
               screen: 'WorkoutsList',
             })}
@@ -45,7 +45,7 @@ const HomeScreen = () => {
           <ActionButton
             title="New Workout"
             variant="secondary"
-            icon={<PlusIcon size={24} color="#000000" />}
+            icon={PlusIcon}
             onPress={() => navigation.navigate('Home', {
               screen: 'NewWorkout',
               params: hasActiveDraft && draft ? draft : undefined,
@@ -56,7 +56,7 @@ const HomeScreen = () => {
           <ActionButton
             title="Exercise Library"
             variant="secondary"
-            icon={<MagnifyingGlassIcon size={24} color="#000000" />}
+            icon={MagnifyingGlassIcon}
             onPress={() => navigation.navigate('Exercises')}
           />
         </View>

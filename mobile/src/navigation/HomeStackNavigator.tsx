@@ -35,6 +35,7 @@ export const HomeStackNavigator = () => {
         name="HomeMain"
         component={HomeScreen}
         options={{
+          title: 'Home', // Names the back button on iOS
           headerShown: false, // Home screen shows its own header in the content
         }}
       />

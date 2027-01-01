@@ -17,3 +17,19 @@ afterEach(() => {
   cleanup();
   jest.restoreAllMocks();
 });
+
+// Browser features that jsdom lacks and the navigation and animation packages use
+window.matchMedia ??= (query: string) =>
+  ({
+    matches: false,
+    media: query,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }) as unknown as MediaQueryList;
+window.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
