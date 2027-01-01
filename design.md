@@ -113,13 +113,26 @@ These change with light and dark mode, so read them from `theme`, never from `co
 |---|---|---|---|
 | `timer.work` | #D92D20 | #F97066 | Work intervals |
 | `timer.rest` | #1D4ED8 | #60A5FA | Rest intervals. Blue, because red and green look alike with red-green color blindness |
-| `interactive.text` | #D92D20 | #F97066 | Red links and icons |
+| `timer.workBackground`, `timer.restBackground` | #FEF2F2, #EFF6FF | #2A1416, #10254A | Whole screen during that interval |
+| `interactive.text` | #0F172A | #F1F5F9 | Links and icons you can tap |
+| `interactive.selected`, `interactive.onSelected` | #0F172A, #FFFFFF | #F1F5F9, #0F172A | Chosen options and tabs, and the text on them |
+| `interactive.toggleOn` | #1D4ED8 | #3B82F6 | Track of a toggle that is on |
 | `interactive.onPrimary` | #FFFFFF | #FFFFFF | Text on a red button |
 | `interactive.toggleOff` | #64748B | #64748B | Track of a toggle that is off |
 | `status.danger` | #B91C1C | #FCA5A5 | Errors and destructive actions |
 | `status.success` | #15803D | #4ADE80 | Success messages |
 
 The timer always shows the word "WORK" or "REST" next to the color.
+
+**Red marks the main action.** Use it for the one button that matters most on a screen, the work timer and
+destructive actions. Everything else that can be tapped or chosen is neutral.
+
+### Navigation
+
+- Four bottom tabs: Home, Workouts, History and Exercises. The open tab has a filled icon, not only another color.
+- Profile is the round button at the top right of every tab.
+- Every other screen opens on top of the tabs, in the one stack in `AppNavigator`, and has one header.
+- A workout in progress fills the screen. It can only be left with Quit, which asks first.
 
 ---
 
@@ -442,7 +455,6 @@ const { width } = useWindowDimensions();
 
 ```css
 /* ✅ Web — let CSS handle the viewport */
-.drawer { width: 75vw; max-width: 320px; }
 ```
 
 ---
@@ -460,4 +472,4 @@ Any compliance rule applied to one platform's screen must be evaluated for parit
 | Safe area handling | `react-native-safe-area-context` | CSS `env(safe-area-inset-*)` |
 | Responsive layout | `useWindowDimensions()` | CSS Flexbox / `@media` |
 | Control row gap | `gap: spacing[5]` (20px) | `gap: 1.25rem` |
-| Profile in drawer | ✅ | ✅ |
+| Profile at the top right | ✅ | ✅ |

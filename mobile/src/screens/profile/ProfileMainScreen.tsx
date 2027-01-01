@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { ProfileStackParamList } from '../../navigation/types';
+import { AppStackParamList } from '../../navigation/types';
 import { useAuthStore } from '../../stores';
 import { useTheme } from '../../theme';
 import { colors, spacing, borderRadius } from '../../tokens';
@@ -17,7 +17,7 @@ import { Text } from '../../components/ui';
 import { ActionButton } from '../../components/home';
 import { UserIcon, Cog6ToothIcon, ArrowRightOnRectangleIcon } from 'react-native-heroicons/outline';
 
-type NavigationProp = NativeStackNavigationProp<ProfileStackParamList, 'ProfileMain'>;
+type NavigationProp = NativeStackNavigationProp<AppStackParamList, 'Profile'>;
 
 const { width } = Dimensions.get('window');
 
@@ -51,9 +51,6 @@ const ProfileMainScreen = () => {
     >
       {/* Header */}
       <View style={styles.header}>
-        <Text variant="h1" style={styles.greeting}>
-          Profile
-        </Text>
         <Text variant="body" color="secondary" style={styles.subtitle}>
           {profile?.email || 'Manage your account'}
         </Text>
@@ -127,13 +124,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   header: {
-    paddingTop: 24,
-    marginBottom: 32,
-  },
-  greeting: {
-    fontSize: 32,
-    fontWeight: '700',
-    marginBottom: spacing[2],
+    paddingTop: spacing[2],
+    marginBottom: spacing[6],
   },
   subtitle: {
     fontSize: 16,

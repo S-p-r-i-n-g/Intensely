@@ -105,8 +105,11 @@ export const lightMode = {
     secondary: colors.secondary[100],
     secondaryHover: colors.secondary[200],
     onPrimary: '#FFFFFF',          // Text and icons on a primary or danger fill
-    text: colors.primary[500],     // Links, icons and numbers on a background
+    text: '#0F172A',               // Links and icons you can tap. Neutral, so red marks the main action
+    toggleOn: colors.accent[500],
     toggleOff: colors.secondary[500],
+    selected: '#0F172A',           // Chosen options and tabs. Red is kept for the main action
+    onSelected: '#FFFFFF',
   },
 
   // Status text and icons on a background
@@ -121,6 +124,8 @@ export const lightMode = {
   timer: {
     work: colors.primary[500],
     rest: colors.accent[500],
+    workBackground: '#FEF2F2',
+    restBackground: colors.accent[50],
   },
 } as const;
 
@@ -157,8 +162,11 @@ export const darkMode = {
     secondary: colors.secondary[800],
     secondaryHover: colors.secondary[700],
     onPrimary: '#FFFFFF',
-    text: colors.primary[400],     // primary[500] is too dark to read on these backgrounds
+    text: '#F1F5F9',
+    toggleOn: '#3B82F6',
     toggleOff: colors.secondary[500],
+    selected: '#F1F5F9',
+    onSelected: '#0F172A',
   },
 
   // Status text and icons on a background
@@ -172,6 +180,8 @@ export const darkMode = {
   timer: {
     work: colors.primary[400],
     rest: colors.accent[400],
+    workBackground: '#2A1416',
+    restBackground: '#10254A',
   },
 } as const;
 

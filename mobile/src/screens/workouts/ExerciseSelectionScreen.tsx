@@ -11,7 +11,7 @@ import {
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RouteProp } from '@react-navigation/native';
-import { HomeStackParamList } from '../../navigation/types';
+import { AppStackParamList } from '../../navigation/types';
 import { exercisesApi, favoritesApi } from '../../api';
 import type { Exercise } from '../../types/api';
 import { showAlert } from '../../utils/alert';
@@ -21,8 +21,8 @@ import { HeartIcon } from 'react-native-heroicons/outline';
 import { HeartIcon as HeartIconSolid } from 'react-native-heroicons/solid';
 import { FilterChip } from '../../components/exercises';
 
-type NavigationProp = NativeStackNavigationProp<HomeStackParamList, 'ExerciseSelection'>;
-type RoutePropType = RouteProp<HomeStackParamList, 'ExerciseSelection'>;
+type NavigationProp = NativeStackNavigationProp<AppStackParamList, 'ExerciseSelection'>;
+type RoutePropType = RouteProp<AppStackParamList, 'ExerciseSelection'>;
 
 interface QuickFilters {
   bodyweightOnly: boolean;
@@ -176,8 +176,8 @@ const ExerciseSelectionScreen = () => {
           { backgroundColor: theme.background.secondary, borderColor: theme.border.strong },
           isSelected && {
             backgroundColor: theme.background.elevated,
-            borderColor: colors.primary[500],
-            borderWidth: 3,
+            borderColor: theme.interactive.selected,
+            borderWidth: 2,
           },
         ]}
         onPress={() => toggleExercise(item.id)}
@@ -201,10 +201,10 @@ const ExerciseSelectionScreen = () => {
           <View style={[
             styles.checkbox,
             isSelected
-              ? { borderColor: colors.primary[500], backgroundColor: colors.primary[500] }
+              ? { borderColor: theme.interactive.selected, backgroundColor: theme.interactive.selected }
               : { borderColor: theme.border.strong, backgroundColor: theme.border.medium },
           ]}>
-            {isSelected && <Text style={styles.checkmark}>✓</Text>}
+            {isSelected && <Text style={[styles.checkmark, { color: theme.interactive.onSelected }]}>✓</Text>}
           </View>
         </View>
       </TouchableOpacity>
@@ -227,7 +227,7 @@ const ExerciseSelectionScreen = () => {
       {/* Search Bar */}
       <View style={styles.searchContainer}>
         <TextInput
-          style={[styles.searchInput, { backgroundColor: theme.background.secondary, color: theme.text.primary }]}
+          style={[styles.searchInput, { backgroundColor: theme.background.elevated, borderColor: theme.border.medium, color: theme.text.primary }]}
           placeholder="Search exercises..."
           placeholderTextColor={theme.text.tertiary}
           value={searchQuery}
@@ -257,7 +257,7 @@ const ExerciseSelectionScreen = () => {
           active={showFavoritesOnly}
           onPress={toggleFavoritesFilter}
           icon={showFavoritesOnly
-            ? <HeartIconSolid size={16} color="#FFFFFF" />
+            ? <HeartIconSolid size={16} color={theme.interactive.onSelected} />
             : <HeartIcon size={16} color={theme.text.secondary} />
           }
         />
@@ -335,7 +335,8 @@ const styles = StyleSheet.create({
     paddingVertical: spacing[4],
   },
   searchInput: {
-    borderRadius: borderRadius.sm,
+    borderWidth: 1,
+    borderRadius: borderRadius.full,
     paddingHorizontal: spacing[4],
     paddingVertical: spacing[3],
     fontSize: 16,

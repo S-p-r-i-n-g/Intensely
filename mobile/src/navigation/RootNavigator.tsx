@@ -5,7 +5,7 @@ import { View, ActivityIndicator, StyleSheet } from 'react-native';
 
 import { RootStackParamList } from './types';
 import { AuthNavigator } from './AuthNavigator';
-import { DrawerNavigator } from './DrawerNavigator';
+import { AppNavigator } from './AppNavigator';
 import ResetPasswordScreen from '../screens/auth/ResetPasswordScreen';
 import { useAuthStore } from '../stores';
 import { useTheme } from '../theme';
@@ -40,7 +40,7 @@ export const RootNavigator = () => {
         {user && isRecoveringPassword ? (
           <Stack.Screen name="ResetPassword" component={ResetPasswordScreen} />
         ) : user ? (
-          <Stack.Screen name="Main" component={DrawerNavigator} />
+          <Stack.Screen name="Main" component={AppNavigator} />
         ) : (
           <Stack.Screen name="Auth" component={AuthNavigator} />
         )}

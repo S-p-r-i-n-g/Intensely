@@ -12,7 +12,7 @@ import {
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RouteProp } from '@react-navigation/native';
-import { ExercisesStackParamList } from '../../navigation/types';
+import { AppStackParamList } from '../../navigation/types';
 import { exercisesApi, favoritesApi } from '../../api';
 import type { Exercise } from '../../types/api';
 import { showAlert } from '../../utils/alert';
@@ -25,8 +25,8 @@ import { useAuthStore } from '../../stores/authStore';
 import { isAdmin } from '../../config/env';
 import { ExerciseAnimation } from '../../components/ExerciseAnimation';
 
-type NavigationProp = NativeStackNavigationProp<ExercisesStackParamList, 'ExerciseDetail'>;
-type RoutePropType = RouteProp<ExercisesStackParamList, 'ExerciseDetail'>;
+type NavigationProp = NativeStackNavigationProp<AppStackParamList, 'ExerciseDetail'>;
+type RoutePropType = RouteProp<AppStackParamList, 'ExerciseDetail'>;
 
 // Helper to capitalize
 const capitalize = (s?: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
@@ -250,8 +250,8 @@ const ExerciseDetailScreen = () => {
               </Text>
             </View>
             {!exerciseIsVerified && (
-              <View style={[styles.customBadge, { backgroundColor: colors.primary[50] }]}>
-                <Text style={[styles.customBadgeText, { color: colors.primary[600] }]}>Custom</Text>
+              <View style={[styles.customBadge, { backgroundColor: theme.background.tertiary }]}>
+                <Text style={[styles.customBadgeText, { color: theme.text.secondary }]}>Custom</Text>
               </View>
             )}
           </View>
@@ -297,8 +297,8 @@ const ExerciseDetailScreen = () => {
           <Text style={[styles.sectionTitle, { color: theme.text.primary }]}>Target Muscles</Text>
           <View style={styles.musclesContainer}>
             {primaryMuscles.map((muscle, idx) => (
-              <View key={`primary-${idx}`} style={styles.muscleChipPrimary}>
-                <Text style={styles.muscleChipTextPrimary}>{capitalize(muscle)}</Text>
+              <View key={`primary-${idx}`} style={[styles.muscleChipPrimary, { backgroundColor: theme.interactive.selected }]}>
+                <Text style={[styles.muscleChipTextPrimary, { color: theme.interactive.onSelected }]}>{capitalize(muscle)}</Text>
               </View>
             ))}
             {secondaryMuscles.map((muscle, idx) => (
@@ -321,8 +321,8 @@ const ExerciseDetailScreen = () => {
           <Text style={[styles.sectionTitle, { color: theme.text.primary }]}>How to Perform</Text>
           {instructions.map((instruction, idx) => (
             <View key={idx} style={styles.instructionItem}>
-              <View style={[styles.instructionNumber, { backgroundColor: colors.primary[500] }]}>
-                <Text style={styles.instructionNumberText}>{idx + 1}</Text>
+              <View style={[styles.instructionNumber, { backgroundColor: theme.background.tertiary }]}>
+                <Text style={[styles.instructionNumberText, { color: theme.text.primary }]}>{idx + 1}</Text>
               </View>
               <Text style={[styles.instructionText, { color: theme.text.secondary }]}>
                 {instruction}
@@ -523,7 +523,6 @@ const styles = StyleSheet.create({
     gap: spacing[2],
   },
   muscleChipPrimary: {
-    backgroundColor: colors.primary[500],
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 100,

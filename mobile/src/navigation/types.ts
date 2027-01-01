@@ -13,26 +13,17 @@ export type AuthStackParamList = {
   ForgotPassword: undefined;
 };
 
-// Drawer Navigator (replaces tabs)
-export type DrawerParamList = {
-  Home: NavigatorScreenParams<HomeStackParamList> | undefined;
-  Workouts: NavigatorScreenParams<WorkoutsStackParamList> | undefined;
-  History: NavigatorScreenParams<HistoryStackParamList> | undefined;
-  Exercises: NavigatorScreenParams<ExercisesStackParamList> | undefined;
-  Profile: NavigatorScreenParams<ProfileStackParamList> | undefined;
-};
-
-// Main Tab Navigator (deprecated - keeping for reference)
-export type MainTabParamList = {
-  Home: NavigatorScreenParams<HomeStackParamList>;
+// Bottom tabs
+export type TabParamList = {
+  Home: undefined;
   Workouts: undefined;
-  Exercises: NavigatorScreenParams<ExercisesStackParamList>;
-  Profile: NavigatorScreenParams<ProfileStackParamList>;
+  History: undefined;
+  Exercises: undefined;
 };
 
-// Home Stack (nested in Home tab)
-export type HomeStackParamList = {
-  HomeMain: undefined;
+// The signed-in app: the tabs, and the screens that open on top of them
+export type AppStackParamList = {
+  Tabs: NavigatorScreenParams<TabParamList> | undefined;
   NewWorkout: {
     workoutId?: string; // If provided, we're editing an existing workout
     selectedExerciseIds?: string[];
@@ -64,31 +55,9 @@ export type HomeStackParamList = {
   WorkoutPreview: { workoutId: string };
   WorkoutExecution: { workoutId: string };
   WorkoutComplete: { sessionId: string; durationSeconds: number; caloriesBurned?: number };
-};
-
-// Workouts Stack
-export type WorkoutsStackParamList = {
-  WorkoutsList: undefined;
-  WorkoutPreview: { workoutId: string };
-  WorkoutExecution: { workoutId: string };
-  WorkoutComplete: { sessionId: string; durationSeconds: number; caloriesBurned?: number };
-};
-
-// History Stack
-export type HistoryStackParamList = {
-  WorkoutHistory: undefined;
-};
-
-// Exercises Stack
-export type ExercisesStackParamList = {
-  ExercisesList: undefined;
   ExerciseDetail: { exerciseId: string };
   CreateExercise: { exercise?: Partial<Exercise> } | undefined;
-};
-
-// Profile Stack
-export type ProfileStackParamList = {
-  ProfileMain: undefined;
+  Profile: undefined;
   Preferences: undefined;
   EditProfile: undefined;
 };
@@ -96,7 +65,7 @@ export type ProfileStackParamList = {
 // Root Navigator
 export type RootStackParamList = {
   Auth: NavigatorScreenParams<AuthStackParamList>;
-  Main: NavigatorScreenParams<DrawerParamList>;
+  Main: NavigatorScreenParams<AppStackParamList>;
   ResetPassword: undefined;
 };
 

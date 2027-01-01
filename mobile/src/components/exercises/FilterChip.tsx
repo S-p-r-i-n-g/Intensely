@@ -1,7 +1,6 @@
 import React from 'react';
 import { TouchableOpacity, Text, StyleSheet } from 'react-native';
 import { useTheme } from '../../theme';
-import { colors } from '../../tokens';
 
 interface FilterChipProps {
   label: string;
@@ -20,14 +19,14 @@ export const FilterChip = ({ label, active, onPress, icon }: FilterChipProps) =>
       style={[
         styles.chip,
         {
-          backgroundColor: active ? colors.primary[500] : theme.background.secondary,
-          borderColor: active ? colors.primary[500] : theme.border.medium,
+          backgroundColor: active ? theme.interactive.selected : theme.background.secondary,
+          borderColor: active ? theme.interactive.selected : theme.border.medium,
         },
       ]}
       onPress={onPress}
     >
       {icon}
-      <Text style={[styles.label, { color: active ? '#FFFFFF' : theme.text.secondary }]}>
+      <Text style={[styles.label, { color: active ? theme.interactive.onSelected : theme.text.secondary }]}>
         {label}
       </Text>
     </TouchableOpacity>
