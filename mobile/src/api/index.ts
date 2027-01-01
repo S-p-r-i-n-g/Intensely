@@ -9,3 +9,4 @@ export { sessionsApi } from './sessions';
 export { historyApi } from './history';
 export { favoritesApi } from './favorites';
 export { usersApi } from './users';
+export { photosApi } from './photos';

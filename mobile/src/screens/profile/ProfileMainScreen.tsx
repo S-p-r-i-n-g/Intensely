@@ -13,7 +13,7 @@ import { AppStackParamList } from '../../navigation/types';
 import { useAuthStore } from '../../stores';
 import { useTheme } from '../../theme';
 import { colors, spacing, borderRadius } from '../../tokens';
-import { Text } from '../../components/ui';
+import { Avatar, Text } from '../../components/ui';
 import { ActionButton } from '../../components/home';
 import { UserIcon, Cog6ToothIcon, ArrowRightOnRectangleIcon } from 'react-native-heroicons/outline';
 
@@ -26,6 +26,8 @@ const ProfileMainScreen = () => {
   const { profile, signOut, isLoading } = useAuthStore();
   const { theme } = useTheme();
   const [showSignOutModal, setShowSignOutModal] = useState(false);
+
+  const name = [profile?.firstName, profile?.lastName].filter(Boolean).join(' ');
 
   const handleSignOut = () => {
     setShowSignOutModal(true);
@@ -51,9 +53,13 @@ const ProfileMainScreen = () => {
     >
       {/* Header */}
       <View style={styles.header}>
-        <Text variant="body" color="secondary" style={styles.subtitle}>
-          {profile?.email || 'Manage your account'}
-        </Text>
+        <Avatar user={profile} size={64} />
+        <View style={styles.headerText}>
+          {!!name && <Text variant="h4">{name}</Text>}
+          <Text variant="body" color="secondary">
+            {profile?.email || 'Manage your account'}
+          </Text>
+        </View>
       </View>
 
       {/* Action Buttons */}
@@ -124,11 +130,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[4],
     paddingTop: spacing[2],
     marginBottom: spacing[6],
   },
-  subtitle: {
-    fontSize: 16,
+  headerText: {
+    flex: 1,
   },
   actionsContainer: {
     marginBottom: spacing[6],

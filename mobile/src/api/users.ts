@@ -17,7 +17,6 @@ interface DbUserRow {
   last_name?: string | null;
   lastName?: string | null;
   avatar_url?: string | null;
-  avatarUrl?: string | null;
   fitness_level?: string;
   fitnessLevel?: string;
   created_at?: string;
@@ -31,7 +30,7 @@ const mapDbUser = (row: DbUserRow): User => ({
   email: row.email,
   firstName: row.first_name ?? row.firstName ?? null,
   lastName: row.last_name ?? row.lastName ?? null,
-  avatarUrl: row.avatar_url ?? row.avatarUrl ?? null,
+  avatarPath: row.avatar_url ?? null,
   fitnessLevel: row.fitness_level ?? row.fitnessLevel ?? 'beginner',
   createdAt: row.created_at ?? row.createdAt ?? new Date().toISOString(),
   preferences: null,
@@ -42,7 +41,6 @@ const mapUserToDb = (data: Partial<User>): Record<string, unknown> => {
   const result: Record<string, unknown> = {};
   if (data.firstName !== undefined) result.first_name = data.firstName;
   if (data.lastName !== undefined) result.last_name = data.lastName;
-  if (data.avatarUrl !== undefined) result.avatar_url = data.avatarUrl;
   if (data.fitnessLevel !== undefined) result.fitness_level = data.fitnessLevel;
   return result;
 };

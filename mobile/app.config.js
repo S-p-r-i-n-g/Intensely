@@ -35,6 +35,12 @@ module.exports = {
         recordAudioAndroid: false,
         enableBackgroundPlayback: false,
       }],
+      // Profile photo
+      ["expo-image-picker", {
+        cameraPermission: "Intensely uses the camera so you can take a profile photo.",
+        photosPermission: "Intensely uses your photos so you can choose a profile photo.",
+        microphonePermission: false,
+      }],
     ],
     extra: {
       // These will be available via expo-constants

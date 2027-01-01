@@ -3,7 +3,7 @@ import { Linking, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { authLinkError, openedFromAuthLink, supabase } from '../config/supabase';
 import { showAlert } from '../utils/alert';
-import { usersApi } from '../api';
+import { photosApi, usersApi } from '../api';
 import { User as ApiUser } from '../types/api';
 import { User, Session, Subscription } from '@supabase/supabase-js';
 
@@ -30,6 +30,10 @@ interface AuthState {
   signUp: (email: string, password: string, userData?: { firstName?: string; lastName?: string }) => Promise<void>;
   signOut: () => Promise<void>;
   syncProfile: () => Promise<void>;
+  /** Uploads a JPEG as the profile photo. Throws on failure. */
+  savePhoto: (base64: string) => Promise<void>;
+  /** Throws on failure. */
+  removePhoto: () => Promise<void>;
   finishPasswordRecovery: () => void;
 }
 
@@ -71,6 +75,16 @@ const listenForAuthLinks = async (): Promise<void> => {
     handleUrl(url).catch((error) => console.error('[AuthStore] Auth link failed:', error));
   });
   await handleUrl(await Linking.getInitialURL());
+};
+
+/** Without a link the app shows the user's initial. */
+const getPhotoUrl = async (path: string): Promise<string | null> => {
+  try {
+    return await photosApi.getUrl(path);
+  } catch (error) {
+    console.warn('[AuthStore] Could not load the profile photo:', error);
+    return null;
+  }
 };
 
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -276,6 +290,21 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ isRecoveringPassword: false });
   },
 
+  savePhoto: async (base64: string) => {
+    const { profile } = get();
+    if (!profile) throw new Error('Not authenticated');
+    const avatarPath = await photosApi.replace(profile.id, base64, profile.avatarPath);
+    const avatarUrl = await getPhotoUrl(avatarPath);
+    set((state) => ({ profile: state.profile && { ...state.profile, avatarPath, avatarUrl } }));
+  },
+
+  removePhoto: async () => {
+    const { profile } = get();
+    if (!profile?.avatarPath) return;
+    await photosApi.remove(profile.id, profile.avatarPath);
+    set((state) => ({ profile: state.profile && { ...state.profile, avatarPath: null, avatarUrl: null } }));
+  },
+
   /**
    * Sync profile with backend
    */
@@ -289,6 +318,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         profile.preferences = await usersApi.getPreferences();
       } catch (error) {
         console.warn('[AuthStore] Could not load preferences:', error);
+      }
+
+      if (profile.avatarPath) {
+        profile.avatarUrl = await getPhotoUrl(profile.avatarPath);
       }
 
       set({ profile });

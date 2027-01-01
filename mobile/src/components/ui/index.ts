@@ -6,6 +6,8 @@
 export { Button } from './Button';
 export { Card, CardHeader, CardTitle, CardContent, CardActions } from './Card';
 export { Text } from './Text';
+export { Avatar } from './Avatar';
+export { ActionSheet } from './ActionSheet';
 export { Input } from './Input';
 export { Badge } from './Badge';
 export { ProgressBar } from './ProgressBar';
