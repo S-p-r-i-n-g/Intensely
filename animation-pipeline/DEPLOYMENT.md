@@ -195,15 +195,15 @@ cat data/exercise_library_master.csv | \
 # All should return 200
 ```
 
-### Step 5: Deploy Updated CSV to Backend
+### Step 5: Load the Updated CSV into the Database
 
 ```bash
-# Copy updated CSV to backend seed data
-cp data/exercise_library_master.csv ../backend/prisma/seed/
+# The import reads the CSV at the repository root
+cp data/exercise_library_master.csv ..
 
-# Or update database directly
+# DATABASE_URL in backend/.env decides which database this changes
 cd ../backend
-npx prisma db seed
+npm run import-exercises
 
 # Verify database has new URLs
 npx prisma studio
@@ -215,7 +215,7 @@ npx prisma studio
 ```bash
 cd ../mobile
 
-# Pull latest backend changes
+# Pull latest changes
 git pull
 
 # Install dependencies (if needed)
@@ -241,10 +241,6 @@ npx expo run:android --device
 # Tag release
 git tag -a v1.0.0-animations -m "Add 219 exercise animations"
 git push origin v1.0.0-animations
-
-# Deploy backend
-cd ../backend
-git push production main
 
 # Build and deploy mobile app
 cd ../mobile
@@ -358,9 +354,10 @@ If animations cause issues:
 # Revert to previous CSV
 cp data/exercise_library_master.csv.backup data/exercise_library_master.csv
 
-# Redeploy CSV to backend
+# Load it into the database again
+cp data/exercise_library_master.csv ..
 cd ../backend
-npx prisma db seed
+npm run import-exercises
 
 # No need to remove files from CDN
 # Just update CSV to point to old URLs or remove URLs
@@ -372,10 +369,7 @@ npx prisma db seed
 # Remove animations from CDN
 aws s3 rm s3://your-cdn-bucket/animations/ --recursive
 
-# Revert database
-cd ../backend
-git revert HEAD
-git push production main
+# Restore the database: load the previous CSV, as in the quick rollback above
 
 # Invalidate CDN cache
 aws cloudfront create-invalidation \

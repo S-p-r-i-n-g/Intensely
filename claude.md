@@ -10,7 +10,7 @@ This repository has **one canonical application codebase**: `mobile/src/`.
   * **Native (iOS/Android):** via Expo native build / EAS Build
   * **Web:** via `expo export --platform web` (react-native-web), deployed to Vercel
 
-* **`backend/`** — Node.js, Express, Prisma, and Supabase backend API.
+* **`backend/`** — The database only: Prisma schema, migrations and data scripts. There is no API server; the app talks to Supabase directly. `mobile/jest/fakeSupabase.ts` reads `backend/prisma/schema.prisma`.
 
 **Platform-specific code** within `mobile/src/` must use Expo's platform extension pattern (`.ios.tsx`, `.android.tsx`, `.web.tsx`) or `Platform.OS` checks. Do not use HTML/DOM elements (`<div>`, `<span>`, CSS modules) anywhere — all layout uses React Native primitives rendered via react-native-web on the browser.
 
@@ -22,7 +22,7 @@ This repository has **one canonical application codebase**: `mobile/src/`.
 
 ## 💾 3. STATE MANAGEMENT & DATA FETCHING
 * **Global State:** Use Zustand (`mobile/src/stores/`). Do not introduce Redux, Context API (unless for simple theme/auth providers), or prop-drilling for global state.
-* **API Interactions:** Never make raw `fetch` or `axios` calls directly inside UI components. All network requests MUST be routed through the centralized API clients in `mobile/src/api/`.
+* **API Interactions:** Never make raw `fetch` calls directly inside UI components. All network requests MUST be routed through the centralized API clients in `mobile/src/api/`.
 * **Loading States:** Never use raw text like "Loading...". Always implement `<SkeletonLoader>` to prevent visual layout shifts during data fetching.
 
 ## 🔒 4. BACKEND & SUPABASE RLS

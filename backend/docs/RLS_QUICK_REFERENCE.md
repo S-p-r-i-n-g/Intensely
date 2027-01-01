@@ -69,9 +69,7 @@ SUPABASE_SERVICE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 
 1. **Migration**: `prisma/migrations/20260114000000_enable_rls/migration.sql`
 2. **Documentation**: `docs/RLS_IMPLEMENTATION.md` (comprehensive guide)
-3. **Scripts**:
-   - `scripts/apply-rls-migration.js` - Apply migration
-   - `scripts/verify-rls.js` - Verify RLS status
+3. **Script**: `scripts/verify-rls.js` - Verify RLS status
 
 ## Checkpoint Created
 

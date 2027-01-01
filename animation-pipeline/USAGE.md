@@ -810,8 +810,9 @@ python src/07_update_csv.py \
 aws s3 sync output/webp/ s3://cdn-bucket/animations/ --acl public-read
 aws s3 sync output/lottie/ s3://cdn-bucket/animations/ --acl public-read
 
-# 6. Deploy updated CSV to backend
-cp data/exercise_library_master.csv ../backend/prisma/seed/
+# 6. Load the updated CSV into the database in backend/.env
+cp data/exercise_library_master.csv ..
+cd ../backend && npm run import-exercises
 ```
 
 ---
