@@ -2,7 +2,7 @@
 
 ## Run it on an iPhone
 
-You need a Mac or PC with Node 22.13 or newer, and [Expo Go](https://apps.apple.com/app/id982107779)
+You need a Mac or PC with Node 22 (Expo does not support Node 23 or 25), and [Expo Go](https://apps.apple.com/app/id982107779)
 from the App Store. Expo Go only runs the newest Expo SDK, so update it if it says the project is incompatible.
 
 ```bash
