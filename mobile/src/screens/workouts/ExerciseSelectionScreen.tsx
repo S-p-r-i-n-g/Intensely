@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   View,
   TouchableOpacity,
   StyleSheet,
   FlatList,
+  ScrollView,
   TextInput,
   ActivityIndicator,
 } from 'react-native';
@@ -20,15 +21,19 @@ import { HeartIcon } from 'react-native-heroicons/outline';
 import { HeartIcon as HeartIconSolid } from 'react-native-heroicons/solid';
 import { FilterChip } from '../../components/exercises';
 import { Text } from '../../components/ui';
+import {
+  BODY_AREAS,
+  BodyArea,
+  filterExercises,
+  PRACTICAL_FILTERS,
+  PracticalFilter,
+} from '../../utils/exerciseFilters';
 
 type NavigationProp = NativeStackNavigationProp<AppStackParamList, 'ExerciseSelection'>;
 type RoutePropType = RouteProp<AppStackParamList, 'ExerciseSelection'>;
 
-interface QuickFilters {
-  bodyweightOnly: boolean;
-  apartmentFriendly: boolean;
-  verifiedOnly: boolean;
-}
+const toggle = <T,>(list: T[], item: T): T[] =>
+  list.includes(item) ? list.filter((other) => other !== item) : [...list, item];
 
 const ExerciseSelectionScreen = () => {
   const navigation = useNavigation<NavigationProp>();
@@ -36,25 +41,28 @@ const ExerciseSelectionScreen = () => {
   const { theme } = useTheme();
 
   const [exercises, setExercises] = useState<Exercise[]>([]);
-  const [filteredExercises, setFilteredExercises] = useState<Exercise[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>(route.params?.selectedIds || []);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
   const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
-  const [quickFilters, setQuickFilters] = useState<QuickFilters>({
-    bodyweightOnly: false,
-    apartmentFriendly: false,
-    verifiedOnly: false,
-  });
+  const [bodyAreas, setBodyAreas] = useState<BodyArea[]>([]);
+  const [practical, setPractical] = useState<PracticalFilter[]>([]);
+
+  const filteredExercises = useMemo(
+    () =>
+      filterExercises(exercises, {
+        search: searchQuery,
+        bodyAreas,
+        practical,
+        favoriteIds: showFavoritesOnly ? favoriteIds : null,
+      }),
+    [exercises, searchQuery, bodyAreas, practical, showFavoritesOnly, favoriteIds]
+  );
 
   useEffect(() => {
     loadExercises();
   }, []);
-
-  useEffect(() => {
-    applyFilters(searchQuery, showFavoritesOnly, quickFilters);
-  }, [exercises, favoriteIds, showFavoritesOnly, searchQuery, quickFilters]);
 
   const loadExercises = async () => {
     try {
@@ -75,64 +83,11 @@ const ExerciseSelectionScreen = () => {
     }
   };
 
-  const applyFilters = (
-    text: string,
-    favoritesOnly: boolean,
-    qf: QuickFilters
-  ) => {
-    let filtered = exercises;
-
-    // Favorites filter
-    if (favoritesOnly) {
-      filtered = filtered.filter((ex) => favoriteIds.has(ex.id));
-    }
-
-    // Bodyweight Only
-    if (qf.bodyweightOnly) {
-      filtered = filtered.filter((ex) =>
-        !ex.equipment || ex.equipment.length === 0 || ex.equipment.includes('bodyweight')
-      );
-    }
-
-    // Apartment Friendly (small space + quiet)
-    if (qf.apartmentFriendly) {
-      filtered = filtered.filter((ex) => ex.smallSpace && ex.quiet);
-    }
-
-    // Verified Only
-    if (qf.verifiedOnly) {
-      filtered = filtered.filter((ex) => ex.isVerified);
-    }
-
-    // Search filter
-    if (text.trim()) {
-      const query = text.toLowerCase();
-      filtered = filtered.filter(
-        (ex) =>
-          ex.name.toLowerCase().includes(query) ||
-          ex.description?.toLowerCase().includes(query) ||
-          ex.primaryMuscles?.some((m: string) => m.toLowerCase().includes(query))
-      );
-    }
-
-    setFilteredExercises(filtered);
-  };
-
-  const handleSearch = (text: string) => {
-    setSearchQuery(text);
-    applyFilters(text, showFavoritesOnly, quickFilters);
-  };
-
-  const toggleFavoritesFilter = () => {
-    const newValue = !showFavoritesOnly;
-    setShowFavoritesOnly(newValue);
-    applyFilters(searchQuery, newValue, quickFilters);
-  };
-
-  const toggleQuickFilter = (key: keyof QuickFilters) => {
-    const newFilters = { ...quickFilters, [key]: !quickFilters[key] };
-    setQuickFilters(newFilters);
-    applyFilters(searchQuery, showFavoritesOnly, newFilters);
+  const clearFilters = () => {
+    setSearchQuery('');
+    setBodyAreas([]);
+    setPractical([]);
+    setShowFavoritesOnly(false);
   };
 
   const toggleExercise = (exerciseId: string) => {
@@ -237,36 +192,51 @@ const ExerciseSelectionScreen = () => {
           placeholder="Search exercises..."
           placeholderTextColor={theme.text.tertiary}
           value={searchQuery}
-          onChangeText={handleSearch}
+          onChangeText={setSearchQuery}
         />
       </View>
 
-      {/* Quick Filter Chips */}
-      <View style={styles.quickFiltersContainer}>
-        <FilterChip
-          label="Bodyweight Only"
-          active={quickFilters.bodyweightOnly}
-          onPress={() => toggleQuickFilter('bodyweightOnly')}
-        />
-        <FilterChip
-          label="Apartment Friendly"
-          active={quickFilters.apartmentFriendly}
-          onPress={() => toggleQuickFilter('apartmentFriendly')}
-        />
-        <FilterChip
-          label="Verified Only"
-          active={quickFilters.verifiedOnly}
-          onPress={() => toggleQuickFilter('verifiedOnly')}
-        />
-        <FilterChip
-          label={`Favorites${favoritesCount > 0 ? ` (${favoritesCount})` : ''}`}
-          active={showFavoritesOnly}
-          onPress={toggleFavoritesFilter}
-          icon={showFavoritesOnly
-            ? <HeartIconSolid size={16} color={theme.interactive.onSelected} />
-            : <HeartIcon size={16} color={theme.text.secondary} />
-          }
-        />
+      {/* Quick filters: body area, then what to leave out */}
+      <View style={styles.quickFilters}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.filterRow}
+        >
+          {BODY_AREAS.map(({ key, label }) => (
+            <FilterChip
+              key={key}
+              label={label}
+              active={bodyAreas.includes(key)}
+              onPress={() => setBodyAreas(toggle(bodyAreas, key))}
+            />
+          ))}
+        </ScrollView>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.filterRow}
+        >
+          {PRACTICAL_FILTERS.map(({ key, label }) => (
+            <FilterChip
+              key={key}
+              label={label}
+              active={practical.includes(key)}
+              onPress={() => setPractical(toggle(practical, key))}
+            />
+          ))}
+          <FilterChip
+            label={`Favorites${favoritesCount > 0 ? ` (${favoritesCount})` : ''}`}
+            active={showFavoritesOnly}
+            onPress={() => setShowFavoritesOnly(!showFavoritesOnly)}
+            icon={showFavoritesOnly
+              ? <HeartIconSolid size={16} color={theme.interactive.onSelected} />
+              : <HeartIcon size={16} color={theme.text.secondary} />
+            }
+          />
+        </ScrollView>
       </View>
 
       {/* Results count */}
@@ -296,7 +266,7 @@ const ExerciseSelectionScreen = () => {
         contentContainerStyle={styles.listContent}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
-            {showFavoritesOnly ? (
+            {showFavoritesOnly && favoritesCount === 0 ? (
               <>
                 <HeartIcon size={48} color={theme.text.tertiary} />
                 <Text style={[styles.emptyTitle, { color: theme.text.primary }]}>No Favorites Yet</Text>
@@ -305,7 +275,12 @@ const ExerciseSelectionScreen = () => {
                 </Text>
               </>
             ) : (
-              <Text style={[styles.emptyText, { color: theme.text.secondary }]}>No exercises found</Text>
+              <>
+                <Text style={[styles.emptyText, { color: theme.text.secondary }]}>No exercises found</Text>
+                <TouchableOpacity style={styles.clearFilters} onPress={clearFilters} accessibilityRole="button">
+                  <Text style={[styles.clearText, { color: theme.interactive.text }]}>Clear Filters</Text>
+                </TouchableOpacity>
+              </>
             )}
           </View>
         }
@@ -347,12 +322,18 @@ const styles = StyleSheet.create({
     paddingVertical: spacing[3],
     fontSize: 16,
   },
-  quickFiltersContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    paddingHorizontal: spacing[5],
-    paddingBottom: spacing[3],
+  quickFilters: {
     gap: spacing[2],
+    paddingBottom: spacing[3],
+  },
+  filterRow: {
+    paddingHorizontal: spacing[5],
+    gap: spacing[2],
+  },
+  clearFilters: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: spacing[4],
   },
   resultsRow: {
     paddingHorizontal: spacing[5],
