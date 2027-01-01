@@ -5,8 +5,8 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
-  SafeAreaView,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RouteProp } from '@react-navigation/native';
@@ -69,7 +69,7 @@ const WorkoutCompleteScreen = () => {
             <Text style={[styles.statLabel, { color: theme.text.secondary }]}>Duration</Text>
           </View>
 
-          {caloriesBurned && (
+          {!!caloriesBurned && (
             <View style={[styles.statCard, { backgroundColor: theme.background.tertiary }]}>
               <Text style={styles.statValue}>{caloriesBurned}</Text>
               <Text style={[styles.statLabel, { color: theme.text.secondary }]}>Calories Burned</Text>
