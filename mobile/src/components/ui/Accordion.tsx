@@ -24,7 +24,12 @@ export const Accordion: React.FC<AccordionProps> = ({
 
   return (
     <View style={[styles.accordion, { backgroundColor: theme.background.elevated }]}>
-      <TouchableOpacity style={styles.accordionHeader} onPress={onToggle}>
+      <TouchableOpacity
+        style={styles.accordionHeader}
+        onPress={onToggle}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: isOpen }}
+      >
         <View>
           <Text style={[styles.accordionTitle, { color: theme.text.primary }]}>{title}</Text>
           {!isOpen && (

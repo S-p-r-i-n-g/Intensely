@@ -181,6 +181,8 @@ const ExerciseSelectionScreen = () => {
           },
         ]}
         onPress={() => toggleExercise(item.id)}
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: isSelected }}
       >
         <View style={styles.cardContent}>
           <View style={styles.exerciseInfo}>

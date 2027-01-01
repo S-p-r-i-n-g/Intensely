@@ -359,6 +359,8 @@ const ExercisesListScreen = () => {
             },
           ]}
           onPress={() => setShowFilterModal(true)}
+          accessibilityRole="button"
+          accessibilityLabel={getActiveFilterCount() > 0 ? `Filters, ${getActiveFilterCount()} active` : 'Filters'}
         >
           <FunnelIcon
             size={20}

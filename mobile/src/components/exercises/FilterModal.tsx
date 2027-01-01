@@ -246,7 +246,12 @@ export const FilterModal: React.FC<FilterModalProps> = ({
               </Text>
             )}
           </View>
-          <TouchableOpacity onPress={onClose} style={styles.closeButton}>
+          <TouchableOpacity
+            onPress={onClose}
+            style={styles.closeButton}
+            accessibilityRole="button"
+            accessibilityLabel="Close filters"
+          >
             <XMarkIcon size={24} color={theme.text.secondary} />
           </TouchableOpacity>
         </View>

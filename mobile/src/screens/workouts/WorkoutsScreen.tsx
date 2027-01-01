@@ -112,6 +112,8 @@ const WorkoutCard = ({ workout, theme, onPress, onStart }: WorkoutCardProps) => 
           style={styles.startButton}
           onPress={onStart}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          accessibilityRole="button"
+          accessibilityLabel={`Start ${workout.name}`}
         >
           <PlayIcon size={16} color="#FFFFFF" />
           <Text style={styles.startButtonText}>Start</Text>

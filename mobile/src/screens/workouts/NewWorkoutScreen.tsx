@@ -540,6 +540,8 @@ const NewWorkoutScreen = () => {
               setShowNameModal(true);
             }}
             style={styles.editableHeader}
+            accessibilityRole="button"
+            accessibilityLabel={`Rename workout ${state.name}`}
           >
             <Text variant="h1" style={{ color: theme.text.primary }}>
               {state.name}
