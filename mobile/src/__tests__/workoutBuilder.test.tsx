@@ -60,6 +60,41 @@ it('returns to the same builder after picking exercises', async () => {
   expect(await screen.findByText('Edit Exercises')).toBeTruthy();
 });
 
+it('shows a short description on each exercise that has one', async () => {
+  jest.spyOn(exercisesApi, 'getAll').mockResolvedValue([
+    { ...exercise('a', 'Squat'), description: 'Sit your hips back and down, then stand.' },
+    { ...exercise('b', 'Plank'), description: ' ' },
+  ]);
+  await openBuilder();
+  await act(async () => fireEvent.click(screen.getByText('Select Exercises')));
+
+  const textOf = (name: string) =>
+    screen.getAllByRole('checkbox').find((tile) => tile.textContent?.startsWith(name))?.textContent;
+  await screen.findByText('Squat');
+  expect(textOf('Squat')).toBe('SquatSit your hips back and down, then stand.');
+  expect(textOf('Plank')).toBe('Plank');
+});
+
+it('filters by body area and keeps the exercises already picked', async () => {
+  jest.spyOn(exercisesApi, 'getAll').mockResolvedValue([
+    { ...exercise('a', 'Squat'), primaryCategory: 'lower_body' },
+    { ...exercise('b', 'Plank'), primaryCategory: 'core' },
+  ]);
+  await openBuilder();
+  await act(async () => fireEvent.click(screen.getByText('Select Exercises')));
+  await act(async () => fireEvent.click(await screen.findByText('Squat')));
+  await act(async () => fireEvent.click(screen.getByText('Core')));
+
+  expect(screen.queryByText('Squat')).toBeNull();
+  expect(screen.getByText('Plank')).toBeTruthy();
+  expect(screen.getByText('Confirm Selection (1)')).toBeTruthy();
+
+  await act(async () => fireEvent.click(screen.getByText('Core')));
+  await act(async () => fireEvent.click(screen.getByText('Mobility')));
+  await act(async () => fireEvent.click(screen.getByText('Clear Filters')));
+  expect(screen.getByText('Squat')).toBeTruthy();
+});
+
 it('keeps an unfinished workout when the builder is closed and opened again', async () => {
   const ref = await openBuilder();
   await pickSquat();

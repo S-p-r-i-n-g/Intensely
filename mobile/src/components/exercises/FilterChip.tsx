@@ -24,6 +24,9 @@ export const FilterChip = ({ label, active, onPress, icon }: FilterChipProps) =>
         },
       ]}
       onPress={onPress}
+      hitSlop={{ top: 4, bottom: 4 }}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: active }}
     >
       {icon}
       <Text style={[styles.label, { color: active ? theme.interactive.onSelected : theme.text.secondary }]}>
@@ -39,6 +42,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 12,
     paddingVertical: 6,
+    minHeight: 36,
     borderRadius: 100,
     borderWidth: 1,
     gap: 6,
