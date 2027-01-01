@@ -9,20 +9,19 @@ import {
   RefreshControl,
 } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { ExercisesStackParamList } from '../../navigation/types';
+import { AppStackParamList } from '../../navigation/types';
 import { exercisesApi, favoritesApi } from '../../api';
 import type { Exercise } from '../../types/api';
 import { showAlert } from '../../utils/alert';
 import { useTheme } from '../../theme';
-import { colors, spacing, borderRadius } from '../../tokens';
+import { spacing, borderRadius } from '../../tokens';
 import { DifficultyLabel, Text } from '../../components/ui';
-import { MagnifyingGlassIcon, PlusIcon, HeartIcon, FunnelIcon } from 'react-native-heroicons/outline';
+import { MagnifyingGlassIcon, HeartIcon, FunnelIcon } from 'react-native-heroicons/outline';
 import { HeartIcon as HeartIconSolid } from 'react-native-heroicons/solid';
 import { FilterModal, ExerciseFilters, FilterChip } from '../../components/exercises';
 
-type NavigationProp = NativeStackNavigationProp<ExercisesStackParamList, 'ExercisesList'>;
+type NavigationProp = NativeStackNavigationProp<AppStackParamList>;
 
 // Helper to capitalize
 const capitalize = (s?: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
@@ -38,7 +37,6 @@ const formatCategory = (category: string) => {
 const ExercisesListScreen = () => {
   const navigation = useNavigation<NavigationProp>();
   const { theme } = useTheme();
-  const insets = useSafeAreaInsets();
 
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [filteredExercises, setFilteredExercises] = useState<Exercise[]>([]);
@@ -290,8 +288,8 @@ const ExercisesListScreen = () => {
         {item.primaryMuscles && item.primaryMuscles.length > 0 && (
           <View style={styles.musclesRow}>
             {item.primaryMuscles.slice(0, 3).map((muscle, idx) => (
-              <View key={`${muscle}-${idx}`} style={styles.muscleChip}>
-                <Text style={styles.muscleChipText}>{capitalize(muscle)}</Text>
+              <View key={`${muscle}-${idx}`} style={[styles.muscleChip, { backgroundColor: theme.background.tertiary }]}>
+                <Text style={[styles.muscleChipText, { color: theme.text.secondary }]}>{capitalize(muscle)}</Text>
               </View>
             ))}
             {item.primaryMuscles.length > 3 && (
@@ -316,17 +314,10 @@ const ExercisesListScreen = () => {
   const favoritesCount = favoriteIds.size;
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.background.primary, paddingTop: insets.top }]}>
-      {/* Header */}
-      <View style={styles.header}>
-        <Text variant="h1" style={{ color: theme.text.primary }}>
-          Exercises
-        </Text>
-      </View>
-
+    <View style={[styles.container, { backgroundColor: theme.background.primary }]}>
       {/* Search Bar with Filter Button */}
       <View style={styles.searchRow}>
-        <View style={[styles.searchBar, { backgroundColor: theme.background.secondary }]}>
+        <View style={[styles.searchBar, { backgroundColor: theme.background.elevated, borderColor: theme.border.medium }]}>
           <MagnifyingGlassIcon size={20} color={theme.text.tertiary} />
           <TextInput
             style={[styles.searchInput, { color: theme.text.primary }]}
@@ -353,8 +344,8 @@ const ExercisesListScreen = () => {
             color={getActiveFilterCount() > 0 ? theme.interactive.text : theme.text.secondary}
           />
           {getActiveFilterCount() > 0 && (
-            <View style={styles.filterBadge}>
-              <Text style={styles.filterBadgeText}>{getActiveFilterCount()}</Text>
+            <View style={[styles.filterBadge, { backgroundColor: theme.interactive.selected }]}>
+              <Text style={[styles.filterBadgeText, { color: theme.interactive.onSelected }]}>{getActiveFilterCount()}</Text>
             </View>
           )}
         </TouchableOpacity>
@@ -382,7 +373,7 @@ const ExercisesListScreen = () => {
           active={showFavoritesOnly}
           onPress={toggleFavoritesFilter}
           icon={showFavoritesOnly
-            ? <HeartIconSolid size={16} color="#FFFFFF" />
+            ? <HeartIconSolid size={16} color={theme.interactive.onSelected} />
             : <HeartIcon size={16} color={theme.text.secondary} />
           }
         />
@@ -443,16 +434,6 @@ const ExercisesListScreen = () => {
         }
       />
 
-      {/* Floating Action Button */}
-      <TouchableOpacity
-        style={[styles.fab, { bottom: insets.bottom + spacing[6] }]}
-        onPress={() => navigation.navigate('CreateExercise')}
-        accessibilityRole="button"
-        accessibilityLabel="Create exercise"
-      >
-        <PlusIcon size={28} color="#FFFFFF" />
-      </TouchableOpacity>
-
       {/* Filter Modal */}
       <FilterModal
         visible={showFilterModal}
@@ -473,14 +454,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: spacing[5],
-    paddingTop: spacing[4],
-    paddingBottom: spacing[2],
-  },
   searchRow: {
     flexDirection: 'row',
     paddingHorizontal: spacing[5],
@@ -493,6 +466,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: spacing[4],
     height: 48,
+    borderWidth: 1,
     borderRadius: 100,
     gap: spacing[2],
   },
@@ -514,7 +488,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: -4,
     right: -4,
-    backgroundColor: colors.primary[500],
     borderRadius: 10,
     minWidth: 20,
     height: 20,
@@ -523,7 +496,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   filterBadgeText: {
-    color: '#FFFFFF',
     fontSize: 11,
     fontWeight: '700',
   },
@@ -598,14 +570,12 @@ const styles = StyleSheet.create({
     marginTop: spacing[1],
   },
   muscleChip: {
-    backgroundColor: colors.primary[50],
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: borderRadius.sm,
   },
   muscleChipText: {
     fontSize: 11,
-    color: colors.primary[600],
     fontWeight: '500',
   },
   moreText: {
@@ -626,21 +596,6 @@ const styles = StyleSheet.create({
   emptySubtitle: {
     fontSize: 14,
     textAlign: 'center',
-  },
-  fab: {
-    position: 'absolute',
-    right: spacing[5],
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: colors.primary[500],
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
-    elevation: 6,
   },
 });
 

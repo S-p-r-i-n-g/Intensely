@@ -10,13 +10,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RouteProp } from '@react-navigation/native';
-import type { DrawerNavigationProp } from '@react-navigation/drawer';
-import { DrawerParamList, HomeStackParamList } from '../../navigation/types';
+import { AppStackParamList, TabParamList } from '../../navigation/types';
 import { useTheme } from '../../theme';
 import { colors, spacing, borderRadius } from '../../tokens';
 
-type NavigationProp = NativeStackNavigationProp<HomeStackParamList, 'WorkoutComplete'>;
-type RoutePropType = RouteProp<HomeStackParamList, 'WorkoutComplete'>;
+type NavigationProp = NativeStackNavigationProp<AppStackParamList, 'WorkoutComplete'>;
+type RoutePropType = RouteProp<AppStackParamList, 'WorkoutComplete'>;
 
 const WorkoutCompleteScreen = () => {
   const navigation = useNavigation<NavigationProp>();
@@ -25,22 +24,7 @@ const WorkoutCompleteScreen = () => {
 
   const { durationSeconds, caloriesBurned } = route.params;
 
-  // This screen is in both the Home and Workouts stacks, and only the Home stack
-  // has HomeMain. Clear this stack, then switch to Home through the drawer.
-  const goHome = () => {
-    navigation.popToTop();
-    navigation
-      .getParent<DrawerNavigationProp<DrawerParamList>>()
-      ?.navigate('Home', { screen: 'HomeMain' });
-  };
-
-  // Clear this stack too, so the menu doesn't bring this screen back later
-  const goToHistory = () => {
-    navigation.popToTop();
-    navigation
-      .getParent<DrawerNavigationProp<DrawerParamList>>()
-      ?.navigate('History', { screen: 'WorkoutHistory' });
-  };
+  const goToTab = (screen: keyof TabParamList) => navigation.popTo('Tabs', { screen });
 
   const formatDuration = (seconds: number): string => {
     const mins = Math.floor(seconds / 60);
@@ -88,14 +72,14 @@ const WorkoutCompleteScreen = () => {
         <View style={styles.buttonContainer}>
           <TouchableOpacity
             style={[styles.secondaryButton, { backgroundColor: theme.background.secondary }]}
-            onPress={goHome}
+            onPress={() => goToTab('Home')}
           >
             <Text style={[styles.secondaryButtonText, { color: theme.text.primary }]}>Done</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={styles.primaryButton}
-            onPress={goHome}
+            onPress={() => goToTab('Workouts')}
           >
             <Text style={styles.primaryButtonText}>Start Another</Text>
           </TouchableOpacity>
@@ -104,7 +88,7 @@ const WorkoutCompleteScreen = () => {
         {/* View History Link */}
         <TouchableOpacity
           style={styles.linkButton}
-          onPress={goToHistory}
+          onPress={() => goToTab('History')}
         >
           <Text style={[styles.linkText, { color: theme.interactive.text }]}>View Workout History →</Text>
         </TouchableOpacity>

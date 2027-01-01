@@ -2,7 +2,7 @@ import React from 'react';
 import { View, TouchableOpacity, StyleSheet } from 'react-native';
 import { useTheme } from '../../theme';
 import { Text } from './Text';
-import { spacing, borderRadius, colors } from '../../tokens';
+import { spacing, borderRadius } from '../../tokens';
 
 export interface PillOption {
   value: string;
@@ -41,7 +41,10 @@ export const MultiPillSelector: React.FC<MultiPillSelectorProps> = ({
             style={[
               styles.pill,
               { borderColor: theme.border.medium, backgroundColor: theme.background.primary },
-              isSelected(opt.value) && styles.pillActive,
+              isSelected(opt.value) && {
+                backgroundColor: theme.interactive.selected,
+                borderColor: theme.interactive.selected,
+              },
             ]}
             onPress={() => onToggle(opt.value)}
           >
@@ -49,7 +52,7 @@ export const MultiPillSelector: React.FC<MultiPillSelectorProps> = ({
               style={[
                 styles.pillText,
                 { color: theme.text.secondary },
-                isSelected(opt.value) && styles.pillTextActive,
+                isSelected(opt.value) && [styles.pillTextActive, { color: theme.interactive.onSelected }],
               ]}
             >
               {opt.label}
@@ -78,15 +81,10 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.full,
     borderWidth: 1,
   },
-  pillActive: {
-    backgroundColor: colors.primary[500],
-    borderColor: colors.primary[500],
-  },
   pillText: {
     fontSize: 14,
   },
   pillTextActive: {
-    color: '#FFFFFF',
     fontWeight: '500',
   },
 });

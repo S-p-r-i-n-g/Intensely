@@ -79,6 +79,13 @@ export function getNextPosition(workout: Workout, position: WorkoutPosition): Wo
   }
 }
 
+/** The next work interval after this one, or null when there is none left. */
+export function getNextWork(workout: Workout, position: WorkoutPosition): WorkoutPosition | null {
+  let next = getNextPosition(workout, position);
+  while (next && next.interval !== 'work') next = getNextPosition(workout, next);
+  return next;
+}
+
 /** The start of the exercise before this one, or null at the first exercise. */
 export function getPreviousPosition(workout: Workout, position: WorkoutPosition): WorkoutPosition | null {
   const { circuit, set, exercise } = position;

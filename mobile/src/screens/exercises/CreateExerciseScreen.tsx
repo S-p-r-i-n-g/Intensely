@@ -9,7 +9,7 @@ import {
   Platform,
 } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
-import { ExercisesStackParamList } from '../../navigation/types';
+import { AppStackParamList } from '../../navigation/types';
 import { showAlert } from '../../utils/alert';
 import { getErrorMessage } from '../../utils/errors';
 import { useTheme } from '../../theme';
@@ -17,7 +17,7 @@ import { Text, Accordion, MultiPillSelector } from '../../components/ui';
 import { exercisesApi } from '../../api';
 import { spacing, borderRadius, colors } from '../../tokens';
 
-type CreateScreenRouteProp = RouteProp<ExercisesStackParamList, 'CreateExercise'>;
+type CreateScreenRouteProp = RouteProp<AppStackParamList, 'CreateExercise'>;
 
 // Category options matching database taxonomy
 const CATEGORY_OPTIONS = [

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -8,24 +8,26 @@ import {
   ActivityIndicator,
   Modal,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RouteProp } from '@react-navigation/native';
-import { WorkoutsStackParamList } from '../../navigation/types';
+import { AppStackParamList } from '../../navigation/types';
 import { workoutsApi } from '../../api';
 import type { Workout } from '../../types/api';
 import { showAlert } from '../../utils/alert';
-import { DifficultyLabel } from '../../components/ui';
+import { Button, DifficultyLabel, OverflowMenu } from '../../components/ui';
 import { useTheme } from '../../theme';
 import { colors, spacing, borderRadius } from '../../tokens';
 
-type NavigationProp = NativeStackNavigationProp<WorkoutsStackParamList, 'WorkoutPreview'>;
-type RoutePropType = RouteProp<WorkoutsStackParamList, 'WorkoutPreview'>;
+type NavigationProp = NativeStackNavigationProp<AppStackParamList, 'WorkoutPreview'>;
+type RoutePropType = RouteProp<AppStackParamList, 'WorkoutPreview'>;
 
 const WorkoutPreviewScreen = () => {
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<RoutePropType>();
   const { theme } = useTheme();
+  const insets = useSafeAreaInsets();
   const [workout, setWorkout] = useState<Workout | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -52,19 +54,27 @@ const WorkoutPreviewScreen = () => {
   const handleEdit = () => {
     if (!workout) return;
 
-    // Navigate to NewWorkout with workout ID for editing
-    // @ts-ignore - navigating across stacks
-    navigation.navigate('Home', {
-      screen: 'NewWorkout',
-      params: {
-        workoutId: workout.id,
-      }
-    });
+    navigation.navigate('NewWorkout', { workoutId: workout.id });
   };
 
   const handleDeletePress = () => {
     setShowDeleteModal(true);
   };
+
+  useLayoutEffect(() => {
+    if (!workout) return;
+    navigation.setOptions({
+      headerRight: () => (
+        <OverflowMenu
+          accessibilityLabel="Workout options"
+          items={[
+            { label: 'Edit Workout', onPress: handleEdit },
+            { label: 'Delete Workout', onPress: handleDeletePress, destructive: true },
+          ]}
+        />
+      ),
+    });
+  }, [navigation, workout]);
 
   const handleDeleteConfirm = async () => {
     if (!workout) return;
@@ -104,57 +114,41 @@ const WorkoutPreviewScreen = () => {
           <Text style={[styles.title, { color: theme.text.primary }]}>{workout.name}</Text>
         </View>
 
-        {/* Action Buttons */}
-        <View style={styles.actionsContainer}>
-          <TouchableOpacity
-            style={[styles.actionButton, { backgroundColor: theme.background.secondary }]}
-            onPress={handleEdit}
-          >
-            <Text style={[styles.actionButtonText, { color: theme.text.primary }]}>Edit</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.actionButton, { backgroundColor: theme.status.dangerBackground }]}
-            onPress={handleDeletePress}
-          >
-            <Text style={[styles.actionButtonText, { color: theme.status.danger }]}>Delete</Text>
-          </TouchableOpacity>
-        </View>
-
       <View style={styles.statsContainer}>
-        <View style={[styles.statBox, { backgroundColor: theme.background.secondary }]}>
+        <View style={[styles.statBox, { backgroundColor: theme.background.elevated }]}>
           <Text style={[styles.statValue, { color: theme.interactive.text }]}>{workout.totalCircuits}</Text>
           <Text style={[styles.statLabel, { color: theme.text.secondary }]}>Circuits</Text>
         </View>
-        <View style={[styles.statBox, { backgroundColor: theme.background.secondary }]}>
+        <View style={[styles.statBox, { backgroundColor: theme.background.elevated }]}>
           <Text style={[styles.statValue, { color: theme.interactive.text }]}>{workout.setsPerCircuit}</Text>
           <Text style={[styles.statLabel, { color: theme.text.secondary }]}>Sets</Text>
         </View>
-        <View style={[styles.statBox, { backgroundColor: theme.background.secondary }]}>
+        <View style={[styles.statBox, { backgroundColor: theme.background.elevated }]}>
           <Text style={[styles.statValue, { color: theme.interactive.text }]}>{workout.intervalSeconds}s</Text>
           <Text style={[styles.statLabel, { color: theme.text.secondary }]}>Work</Text>
         </View>
-        <View style={[styles.statBox, { backgroundColor: theme.background.secondary }]}>
+        <View style={[styles.statBox, { backgroundColor: theme.background.elevated }]}>
           <Text style={[styles.statValue, { color: theme.interactive.text }]}>{workout.restSeconds}s</Text>
           <Text style={[styles.statLabel, { color: theme.text.secondary }]}>Rest</Text>
         </View>
       </View>
 
       <View style={styles.metricsRow}>
-        <View style={[styles.metricCard, { backgroundColor: theme.background.secondary }]}>
+        <View style={[styles.metricCard, { backgroundColor: theme.background.elevated }]}>
           <Text style={[styles.metricValue, { color: theme.text.primary }]}>
             {workout.estimatedDurationMinutes} min
           </Text>
           <Text style={[styles.metricLabel, { color: theme.text.secondary }]}>Duration</Text>
         </View>
         {workout.estimatedCalories != null && (
-          <View style={[styles.metricCard, { backgroundColor: theme.background.secondary }]}>
+          <View style={[styles.metricCard, { backgroundColor: theme.background.elevated }]}>
             <Text style={[styles.metricValue, { color: theme.text.primary }]}>
               {workout.estimatedCalories} cal
             </Text>
             <Text style={[styles.metricLabel, { color: theme.text.secondary }]}>Est. Calories</Text>
           </View>
         )}
-        <View style={[styles.metricCard, { backgroundColor: theme.background.secondary }]}>
+        <View style={[styles.metricCard, { backgroundColor: theme.background.elevated }]}>
           <View style={styles.difficultyValue}>
             <DifficultyLabel level={workout.difficultyLevel} size="large" />
           </View>
@@ -165,7 +159,7 @@ const WorkoutPreviewScreen = () => {
       <View style={styles.circuitsSection}>
         <Text style={[styles.sectionTitle, { color: theme.text.primary }]}>Workout Breakdown</Text>
         {workout.circuits?.map((circuit, circuitIndex) => (
-          <View key={circuit.id} style={[styles.circuitCard, { backgroundColor: theme.background.secondary }]}>
+          <View key={circuit.id} style={[styles.circuitCard, { backgroundColor: theme.background.elevated }]}>
             <Text style={[styles.circuitTitle, { color: theme.text.primary }]}>
               Circuit {circuitIndex + 1}
             </Text>
@@ -175,7 +169,7 @@ const WorkoutPreviewScreen = () => {
             <View style={styles.exercisesList}>
               {circuit.exercises.map((ex, exIndex) => (
                 <View key={ex.id} style={styles.exerciseItem}>
-                  <Text style={styles.exerciseNumber}>{exIndex + 1}</Text>
+                  <Text style={[styles.exerciseNumber, { backgroundColor: theme.background.tertiary, color: theme.text.primary }]}>{exIndex + 1}</Text>
                   <Text style={[styles.exerciseName, { color: theme.text.primary }]}>{ex.exercise.name}</Text>
                 </View>
               ))}
@@ -184,18 +178,26 @@ const WorkoutPreviewScreen = () => {
         ))}
       </View>
 
-        <View style={styles.buttonContainer}>
-          <Text style={[styles.readyText, { color: theme.text.primary }]}>Ready to start?</Text>
-          <TouchableOpacity
-            style={styles.startButton}
-            onPress={() => {
-              navigation.navigate('WorkoutExecution', { workoutId: workout.id });
-            }}
-          >
-            <Text style={styles.startButtonText}>Start Workout</Text>
-          </TouchableOpacity>
-        </View>
       </ScrollView>
+
+      <View
+        style={[
+          styles.footer,
+          {
+            backgroundColor: theme.background.primary,
+            borderTopColor: theme.border.medium,
+            paddingBottom: Math.max(insets.bottom, spacing[4]),
+          },
+        ]}
+      >
+        <Button
+          size="large"
+          fullWidth
+          onPress={() => navigation.navigate('WorkoutExecution', { workoutId: workout.id })}
+        >
+          Start Workout
+        </Button>
+      </View>
 
       {/* Delete Confirmation Modal */}
       <Modal
@@ -212,7 +214,7 @@ const WorkoutPreviewScreen = () => {
             </Text>
             <View style={styles.modalButtons}>
               <TouchableOpacity
-                style={[styles.modalButton, styles.modalCancelButton, { backgroundColor: theme.background.secondary }]}
+                style={[styles.modalButton, styles.modalCancelButton, { backgroundColor: theme.background.tertiary }]}
                 onPress={handleDeleteCancel}
                 disabled={isDeleting}
               >
@@ -248,28 +250,11 @@ const styles = StyleSheet.create({
   },
   header: {
     padding: spacing[5],
-    paddingTop: spacing[8],
+    paddingTop: spacing[2],
   },
   title: {
     fontSize: 32,
     fontWeight: 'bold',
-  },
-  actionsContainer: {
-    flexDirection: 'row',
-    paddingHorizontal: spacing[5],
-    marginBottom: spacing[5],
-    gap: spacing[3],
-  },
-  actionButton: {
-    flex: 1,
-    paddingVertical: spacing[3],
-    paddingHorizontal: spacing[4],
-    borderRadius: borderRadius.sm,
-    alignItems: 'center',
-  },
-  actionButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
   },
   statsContainer: {
     flexDirection: 'row',
@@ -350,8 +335,7 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: colors.primary[500],
-    color: '#FFFFFF',
+    overflow: 'hidden',
     fontSize: 14,
     fontWeight: '600',
     textAlign: 'center',
@@ -362,26 +346,10 @@ const styles = StyleSheet.create({
     fontSize: 16,
     flex: 1,
   },
-  buttonContainer: {
-    padding: spacing[5],
-    paddingBottom: 40,
-  },
-  readyText: {
-    fontSize: 18,
-    fontWeight: '600',
-    textAlign: 'center',
-    marginBottom: spacing[4],
-  },
-  startButton: {
-    backgroundColor: colors.primary[500],
-    padding: spacing[5],
-    borderRadius: borderRadius.md,
-    alignItems: 'center',
-  },
-  startButtonText: {
-    color: '#FFFFFF',
-    fontSize: 20,
-    fontWeight: '700',
+  footer: {
+    paddingHorizontal: spacing[5],
+    paddingTop: spacing[3],
+    borderTopWidth: 1,
   },
   modalOverlay: {
     flex: 1,

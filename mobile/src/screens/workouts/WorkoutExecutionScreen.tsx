@@ -2,8 +2,10 @@ import React, { useEffect, useState, useRef } from 'react';
 import {
   View,
   StyleSheet,
+  BackHandler,
   Dimensions,
   Modal,
+  ScrollView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text, Button, SkeletonLoader, SkeletonText, SkeletonButton } from '../../components/ui';
@@ -11,20 +13,20 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SpeakerWaveIcon, SpeakerXMarkIcon } from 'react-native-heroicons/outline';
 import { RouteProp } from '@react-navigation/native';
-import { HomeStackParamList } from '../../navigation/types';
+import { AppStackParamList } from '../../navigation/types';
 import { workoutsApi, sessionsApi } from '../../api';
 import type { Workout, CompletedWorkout } from '../../types/api';
 import { createUuid } from '../../utils/uuid';
 import { withTimeout } from '../../utils/timeout';
 import { showAlert } from '../../utils/alert';
-import { getPreviousPosition, IntervalType } from '../../utils/workoutTiming';
+import { getNextPosition, getNextWork, getPreviousPosition, IntervalType } from '../../utils/workoutTiming';
 import { playSound, prepareSounds } from '../../utils/sounds';
 import { useScreenAwake, useSoundSetting, useWorkoutTimer } from '../../hooks';
 import { useTheme } from '../../theme';
 import { colors, spacing, borderRadius } from '../../tokens';
 
-type NavigationProp = NativeStackNavigationProp<HomeStackParamList, 'WorkoutExecution'>;
-type RoutePropType = RouteProp<HomeStackParamList, 'WorkoutExecution'>;
+type NavigationProp = NativeStackNavigationProp<AppStackParamList, 'WorkoutExecution'>;
+type RoutePropType = RouteProp<AppStackParamList, 'WorkoutExecution'>;
 
 const { width } = Dimensions.get('window');
 
@@ -40,6 +42,13 @@ const INTERVAL_LABELS: Record<IntervalType, string> = {
   rest: 'REST',
   circuitRest: 'CIRCUIT REST',
   coolDown: 'COOL DOWN',
+};
+
+const NEXT_LABELS: Record<Exclude<IntervalType, 'work'>, string> = {
+  warmUp: 'Warm up',
+  rest: 'Rest',
+  circuitRest: 'Circuit rest',
+  coolDown: 'Cool down',
 };
 
 const WorkoutExecutionScreen = () => {
@@ -119,6 +128,15 @@ const WorkoutExecutionScreen = () => {
     };
   }, []);
 
+  // The back button on Android would end the workout without asking
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      setShowQuitModal(true);
+      return true;
+    });
+    return () => subscription.remove();
+  }, []);
+
   const saveCompletedWorkout = async () => {
     const completed = completedWorkoutRef.current;
     if (!completed) return;
@@ -147,24 +165,20 @@ const WorkoutExecutionScreen = () => {
   };
 
   const handleQuit = () => {
-    console.log('Quit button pressed, showing modal');
     setShowQuitModal(true);
   };
 
   const confirmQuit = async () => {
-    console.log('Confirm quit pressed');
     setShowQuitModal(false);
     timer.stop();
 
-    console.log('Navigating back to home');
-    // Use popToTop to go back to the root of the stack (HomeMain)
+    // Back to the tab the workout was started from
     setTimeout(() => {
       navigation.popToTop();
     }, 100);
   };
 
   const cancelQuit = () => {
-    console.log('Cancel quit pressed');
     setShowQuitModal(false);
   };
 
@@ -192,7 +206,6 @@ const WorkoutExecutionScreen = () => {
     interval: intervalType,
   } = position;
   const currentCircuit = workout.circuits[currentCircuitIndex];
-  const currentExercise = currentCircuit.exercises[currentExerciseIndex];
   const totalExercisesInCircuit = currentCircuit.exercises.length;
   const totalExercises = workout.circuits.reduce((sum, c) => sum + c.exercises.length, 0) * workout.setsPerCircuit;
   const completedExercises =
@@ -204,6 +217,21 @@ const WorkoutExecutionScreen = () => {
     // The last exercise of the set is done once its rest or the cool-down starts
     (intervalType === 'rest' || intervalType === 'coolDown' ? 1 : 0);
   const timerColor = intervalType === 'work' ? theme.timer.work : theme.timer.rest;
+  const backgroundColor = intervalType === 'work' ? theme.timer.workBackground : theme.timer.restBackground;
+  const isWork = intervalType === 'work';
+
+  // While resting, the exercise that comes next is more useful than the one just done
+  const nextWork = getNextWork(workout, position);
+  const shownPosition = isWork ? position : nextWork;
+  const shownExercise =
+    shownPosition && workout.circuits[shownPosition.circuit].exercises[shownPosition.exercise].exercise;
+  const nextInterval = getNextPosition(workout, position);
+  const upNext = !nextInterval
+    ? 'Finish'
+    : nextInterval.interval === 'work'
+      ? workout.circuits[nextInterval.circuit].exercises[nextInterval.exercise].exercise.name
+      : NEXT_LABELS[nextInterval.interval];
+
   const progressPercentage = (completedExercises / totalExercises) * 100;
 
   const formatTime = (seconds: number): string => {
@@ -213,7 +241,7 @@ const WorkoutExecutionScreen = () => {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.background.primary }]}>
+    <SafeAreaView style={[styles.container, { backgroundColor }]}>
       {/* Header */}
       <View style={styles.header}>
         <Button
@@ -245,7 +273,7 @@ const WorkoutExecutionScreen = () => {
 
       {/* Progress Bar */}
       <View style={[styles.progressBarContainer, { backgroundColor: theme.border.medium }]}>
-        <View style={[styles.progressBar, { width: `${progressPercentage}%`, backgroundColor: theme.interactive.text }]} />
+        <View style={[styles.progressBar, { width: `${progressPercentage}%`, backgroundColor: timerColor }]} />
       </View>
 
       {/* Circuit/Set/Exercise Info */}
@@ -253,9 +281,11 @@ const WorkoutExecutionScreen = () => {
         <Text style={styles.circuitInfo} color="secondary">
           Circuit {currentCircuitIndex + 1} of {workout.totalCircuits} • Set {currentSetIndex + 1} of {workout.setsPerCircuit}
         </Text>
-        <Text style={styles.exerciseCounter} color="tertiary">
-          Exercise {currentExerciseIndex + 1} of {totalExercisesInCircuit}
-        </Text>
+        {isWork && (
+          <Text style={styles.exerciseCounter} color="tertiary">
+            Exercise {currentExerciseIndex + 1} of {totalExercisesInCircuit}
+          </Text>
+        )}
       </View>
 
       {/* Main Timer Display */}
@@ -272,23 +302,32 @@ const WorkoutExecutionScreen = () => {
       </View>
 
       {/* Exercise Display */}
-      <View style={styles.exerciseContainer}>
-        <Text style={styles.exerciseTitle} color="primary">{currentExercise.exercise.name}</Text>
-        {currentExercise.exercise.instructions.length > 0 && (
+      <ScrollView style={styles.exerciseScroll} contentContainerStyle={styles.exerciseContainer}>
+        {!isWork && shownExercise && (
+          <Text style={styles.upNextLabel} color="secondary">Up next</Text>
+        )}
+        <Text style={styles.exerciseTitle} color="primary">
+          {shownExercise?.name ?? (intervalType === 'coolDown' ? 'Slow down and stretch' : 'That was the last exercise')}
+        </Text>
+        {!!shownExercise?.instructions.length && (
           <Text style={styles.exerciseInstructions} color="secondary">
-            {currentExercise.exercise.instructions.join('\n')}
+            {shownExercise.instructions.join('\n')}
           </Text>
         )}
-        {currentExercise.exercise.primaryMuscles.length > 0 && (
+        {!!shownExercise?.primaryMuscles.length && (
           <View style={styles.muscleGroupsContainer}>
-            {currentExercise.exercise.primaryMuscles.map((muscle) => (
-              <View key={muscle} style={styles.muscleTag}>
-                <Text style={styles.muscleTagText}>{muscle}</Text>
+            {shownExercise.primaryMuscles.map((muscle) => (
+              <View key={muscle} style={[styles.muscleTag, { backgroundColor: theme.background.elevated }]}>
+                <Text style={styles.muscleTagText} color="secondary">{muscle}</Text>
               </View>
             ))}
           </View>
         )}
-      </View>
+      </ScrollView>
+
+      {isWork && (
+        <Text style={styles.upNext} color="secondary" numberOfLines={1}>Up next: {upNext}</Text>
+      )}
 
       {/* Controls */}
       <View style={styles.controlsContainer}>
@@ -299,7 +338,7 @@ const WorkoutExecutionScreen = () => {
           accessibilityLabel="Previous exercise"
           style={{ flex: 1 }}
         >
-          ← Previous
+          Back
         </Button>
 
         <Button
@@ -309,7 +348,7 @@ const WorkoutExecutionScreen = () => {
           accessibilityLabel={isPaused ? 'Resume workout' : 'Pause workout'}
           style={{ flex: 1.5 }}
         >
-          {isPaused ? '▶ Resume' : '⏸ Pause'}
+          {isPaused ? 'Resume' : 'Pause'}
         </Button>
 
         <Button
@@ -319,7 +358,7 @@ const WorkoutExecutionScreen = () => {
           accessibilityLabel="Skip to next interval"
           style={{ flex: 1 }}
         >
-          Skip →
+          Skip
         </Button>
       </View>
 
@@ -457,8 +496,7 @@ const styles = StyleSheet.create({
   },
   infoContainer: {
     paddingHorizontal: spacing[5],
-    paddingTop: spacing[6],
-    paddingBottom: spacing[3],
+    paddingTop: spacing[4],
   },
   circuitInfo: {
     fontSize: 16,
@@ -474,11 +512,10 @@ const styles = StyleSheet.create({
     paddingVertical: spacing[5],
   },
   intervalLabel: {
-    fontSize: 24,
-    lineHeight: 32,
-    fontWeight: '700',
+    fontSize: 32,
+    lineHeight: 40,
+    fontWeight: '800',
     letterSpacing: 2,
-    marginBottom: spacing[4],
   },
   timerText: {
     fontSize: 96,
@@ -489,7 +526,9 @@ const styles = StyleSheet.create({
   },
   exerciseContainer: {
     paddingHorizontal: spacing[5],
-    paddingVertical: spacing[6],
+    paddingVertical: spacing[2],
+  },
+  exerciseScroll: {
     flex: 1,
   },
   exerciseTitle: {
@@ -505,6 +544,19 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: spacing[4],
   },
+  upNextLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    textAlign: 'center',
+    marginBottom: spacing[1],
+  },
+  upNext: {
+    fontSize: 16,
+    fontWeight: '600',
+    textAlign: 'center',
+    paddingHorizontal: spacing[5],
+    paddingVertical: spacing[3],
+  },
   muscleGroupsContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -512,7 +564,6 @@ const styles = StyleSheet.create({
     marginTop: spacing[2],
   },
   muscleTag: {
-    backgroundColor: colors.primary[50],
     paddingHorizontal: spacing[3],
     paddingVertical: 6,
     borderRadius: borderRadius.md,
@@ -521,7 +572,6 @@ const styles = StyleSheet.create({
   },
   muscleTagText: {
     fontSize: 12,
-    color: colors.primary[600],
     fontWeight: '600',
     textTransform: 'capitalize',
   },

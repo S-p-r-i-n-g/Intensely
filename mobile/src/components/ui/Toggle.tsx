@@ -19,7 +19,7 @@ export const Toggle: React.FC<ToggleProps> = ({ value, onValueChange, accessibil
       value={value}
       onValueChange={onValueChange}
       accessibilityLabel={accessibilityLabel}
-      trackColor={{ false: theme.interactive.toggleOff, true: theme.interactive.primary }}
+      trackColor={{ false: theme.interactive.toggleOff, true: theme.interactive.toggleOn }}
       ios_backgroundColor={theme.interactive.toggleOff}
       thumbColor="#FFFFFF"
       {...webProps}

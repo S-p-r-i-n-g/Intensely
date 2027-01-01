@@ -6,13 +6,16 @@ Runs on iOS, Android, and web.
 
 ## Features
 
-### Home Screen
+### Getting Around
 
-- **Start Workout** — Pick one of your saved workouts and begin a session.
-- **New Workout** — Open the workout builder. If you leave a workout half built, it restores your draft until you close the app.
-- **Exercise Library** — Browse, search, and filter exercises.
+Four tabs at the bottom, and your profile at the top right:
 
-The side menu also links to Home, New Workout, My Workouts, Exercise Library, and Profile.
+- **Home** — Start your last workout again, build a new one, and see your recent activity.
+- **Workouts** — Your saved workouts. Start one from its card, or tap the card to see, edit or delete it.
+- **History** — The workouts you finished.
+- **Exercises** — Browse, search, and filter exercises.
+
+If you leave a new workout half built, the app keeps it until you close the app.
 
 ### Workout Builder
 
@@ -113,7 +116,7 @@ The app reads and writes exercises, workouts, favorites, and profiles directly i
 
 - **React Native** with **Expo**
 - **TypeScript**
-- **React Navigation** (drawer + stack navigators)
+- **React Navigation** (bottom tabs + stack navigators)
 - **Supabase** (authentication and data)
 - **Zustand** (state management)
 - **AsyncStorage** (session persistence on iOS and Android)

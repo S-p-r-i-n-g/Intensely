@@ -10,11 +10,11 @@ import {
 } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import type { DrawerNavigationProp } from '@react-navigation/drawer';
-import { WorkoutsStackParamList, DrawerParamList } from '../../navigation/types';
+import { AppStackParamList } from '../../navigation/types';
 import { workoutsApi } from '../../api';
 import type { Circuit, Workout } from '../../types/api';
 import { useAuthStore } from '../../stores';
+import { useOpenWorkoutBuilder } from '../../hooks';
 import { useTheme } from '../../theme';
 import { colors, spacing, borderRadius } from '../../tokens';
 import type { LightModeColors, DarkModeColors } from '../../tokens/colors';
@@ -58,7 +58,7 @@ const renderExercisePreview = (circuits?: Circuit[], maxPerCircuit = 3): string[
   }
 };
 
-type NavigationProp = NativeStackNavigationProp<WorkoutsStackParamList, 'WorkoutsList'>;
+type NavigationProp = NativeStackNavigationProp<AppStackParamList>;
 
 // MetricChip component matching the Builder's style
 const MetricChip = ({ value, label, theme }: { value: string; label: string; theme: LightModeColors | DarkModeColors }) => (
@@ -160,6 +160,7 @@ const WorkoutCard = ({ workout, theme, onPress, onStart }: WorkoutCardProps) => 
 
 const WorkoutsScreen = () => {
   const navigation = useNavigation<NavigationProp>();
+  const openWorkoutBuilder = useOpenWorkoutBuilder();
   const { user } = useAuthStore();
   const { theme } = useTheme();
   const [workouts, setWorkouts] = useState<Workout[]>([]);
@@ -201,7 +202,7 @@ const WorkoutsScreen = () => {
       workout={item}
       theme={theme}
       onPress={() => navigation.navigate('WorkoutPreview', { workoutId: item.id })}
-      onStart={() => navigation.navigate('WorkoutPreview', { workoutId: item.id })}
+      onStart={() => navigation.navigate('WorkoutExecution', { workoutId: item.id })}
     />
   );
 
@@ -212,15 +213,6 @@ const WorkoutsScreen = () => {
       </View>
     );
   }
-
-  const handleCreateWorkout = () => {
-    // Navigate to NewWorkout in the Home stack
-    const drawerNavigation = navigation.getParent<DrawerNavigationProp<DrawerParamList>>();
-    drawerNavigation?.navigate('Home', {
-      screen: 'NewWorkout',
-      params: {},
-    });
-  };
 
   if (loadFailed && workouts.length === 0) {
     return (
@@ -242,7 +234,7 @@ const WorkoutsScreen = () => {
         title="Start Your Fitness Journey"
         description="Create your first workout."
         buttonText="Create Workout"
-        onPress={handleCreateWorkout}
+        onPress={openWorkoutBuilder}
       />
     );
   }

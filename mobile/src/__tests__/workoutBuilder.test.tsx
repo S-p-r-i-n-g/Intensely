@@ -4,8 +4,8 @@ import { createNavigationContainerRef, NavigationContainer } from '@react-naviga
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { TEST_USER } from '../../jest/fakeSupabase';
 import { exercisesApi, favoritesApi, workoutsApi } from '../api';
-import { HomeStackNavigator } from '../navigation/HomeStackNavigator';
-import { HomeStackParamList } from '../navigation/types';
+import { AppNavigator } from '../navigation/AppNavigator';
+import { AppStackParamList } from '../navigation/types';
 import { useAuthStore } from '../stores';
 import { useWorkoutStore } from '../stores/workoutStore';
 import { ThemeProvider } from '../theme';
@@ -15,7 +15,7 @@ const exercise = (id: string, name: string) =>
   ({ id, name, difficulty: 'beginner', primaryMuscles: [], equipment: [] }) as unknown as Exercise;
 
 const openBuilder = async () => {
-  const ref = createNavigationContainerRef<HomeStackParamList>();
+  const ref = createNavigationContainerRef<AppStackParamList>();
   render(
     <SafeAreaProvider
       initialMetrics={{
@@ -25,7 +25,7 @@ const openBuilder = async () => {
     >
       <ThemeProvider>
         <NavigationContainer ref={ref}>
-          <HomeStackNavigator />
+          <AppNavigator />
         </NavigationContainer>
       </ThemeProvider>
     </SafeAreaProvider>
@@ -56,7 +56,7 @@ it('returns to the same builder after picking exercises', async () => {
   const ref = await openBuilder();
   await pickSquat();
 
-  expect(routeNames(ref)).toEqual(['HomeMain', 'NewWorkout']);
+  expect(routeNames(ref)).toEqual(['Tabs', 'NewWorkout']);
   expect(await screen.findByText('Edit Exercises')).toBeTruthy();
 });
 

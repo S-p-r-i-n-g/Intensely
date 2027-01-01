@@ -116,6 +116,8 @@ export interface CompletedWorkout {
 // A finished workout as the history screen shows it
 export interface WorkoutHistoryItem {
   id: string;
+  /** Missing when the workout is gone for good */
+  workoutId?: string;
   name: string;
   completedAt: string;
   durationSeconds?: number;

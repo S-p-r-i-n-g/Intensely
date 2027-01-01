@@ -60,7 +60,7 @@ describe('finishing a workout', () => {
     jest.spyOn(workoutsApi, 'getByIdWithCircuits').mockResolvedValue({ data: workout });
     render(<WorkoutExecutionScreen />, { wrapper: Providers });
     await screen.findByText('Squat');
-    for (let i = 0; i < 6; i++) fireEvent.click(screen.getByText('Skip →'));
+    for (let i = 0; i < 6; i++) fireEvent.click(screen.getByText('Skip'));
   };
 
   it('saves it to the history once', async () => {

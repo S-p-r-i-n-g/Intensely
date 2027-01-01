@@ -7,7 +7,7 @@
 import React from 'react';
 import { View, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
 import { Text } from './Text';
-import { colors, spacing, borderRadius } from '../../tokens';
+import { spacing, borderRadius } from '../../tokens';
 import { useTheme } from '../../theme';
 
 export interface PillOption {
@@ -43,16 +43,18 @@ export const PillSelector: React.FC<PillSelectorProps> = ({
             style={[
               styles.pill,
               { backgroundColor: theme.background.elevated, borderColor: theme.border.medium },
-              isActive && styles.pillActive,
+              isActive && { backgroundColor: theme.interactive.selected, borderColor: theme.interactive.selected },
             ]}
             activeOpacity={0.7}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: isActive }}
           >
             <Text
               variant="body"
               style={[
                 styles.label,
                 { color: theme.text.primary },
-                isActive && styles.labelActive,
+                isActive && { color: theme.interactive.onSelected },
               ]}
             >
               {opt.label}
@@ -112,16 +114,9 @@ const styles = StyleSheet.create({
     minWidth: 60,
     alignItems: 'center',
   },
-  pillActive: {
-    backgroundColor: colors.primary[500],
-    borderColor: colors.primary[500],
-  },
   label: {
     fontSize: 14,
     fontWeight: '500',
-  },
-  labelActive: {
-    color: '#FFFFFF',
   },
 });
 

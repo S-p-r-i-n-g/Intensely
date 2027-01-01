@@ -11,6 +11,7 @@ export const HISTORY_PAGE_SIZE = 20;
 
 interface DbWorkoutHistoryRow {
   id: string;
+  workout_id: string | null;
   completed_at: string;
   duration_seconds: number | null;
   estimated_calories_burned: number | string | null;
@@ -26,6 +27,7 @@ const toUtcIso = (timestamp: string): string =>
 
 const mapDbHistory = (row: DbWorkoutHistoryRow): WorkoutHistoryItem => ({
   id: row.id,
+  workoutId: row.workout_id ?? undefined,
   name: row.snapshot_name || row.workouts?.name || 'Workout',
   completedAt: toUtcIso(row.completed_at),
   durationSeconds: row.duration_seconds ?? undefined,
@@ -44,7 +46,7 @@ export const historyApi = {
     // Ask for one extra row to learn whether another page exists
     const { data, error } = await supabase
       .from('workout_history')
-      .select('id, completed_at, duration_seconds, estimated_calories_burned, snapshot_name:workout_snapshot->>name, workouts(name)')
+      .select('id, workout_id, completed_at, duration_seconds, estimated_calories_burned, snapshot_name:workout_snapshot->>name, workouts(name)')
       .eq('user_id', session.user.id)
       .not('completed_at', 'is', null)
       .order('completed_at', { ascending: false })

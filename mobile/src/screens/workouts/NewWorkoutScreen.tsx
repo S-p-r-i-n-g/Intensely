@@ -19,7 +19,7 @@ import {
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
-import { HomeStackParamList } from '../../navigation/types';
+import { AppStackParamList } from '../../navigation/types';
 import { useWorkoutBuilder } from '../../hooks/useWorkoutBuilder';
 import { useAuthStore } from '../../stores';
 import { useWorkoutStore } from '../../stores/workoutStore';
@@ -29,11 +29,11 @@ import { Text, Button, DifficultyLabel, PillSelector, Stepper, Toggle } from '..
 import { SettingsAccordion } from '../../components/workout/SettingsAccordion';
 import { showAlert } from '../../utils/alert';
 import { useTheme } from '../../theme';
-import { spacing, colors, borderRadius } from '../../tokens';
+import { spacing, borderRadius } from '../../tokens';
 import { PlayIcon, ChevronRightIcon, PencilIcon } from 'react-native-heroicons/outline';
 
-type NavigationProp = NativeStackNavigationProp<HomeStackParamList, 'NewWorkout'>;
-type RoutePropType = RouteProp<HomeStackParamList, 'NewWorkout'>;
+type NavigationProp = NativeStackNavigationProp<AppStackParamList, 'NewWorkout'>;
+type RoutePropType = RouteProp<AppStackParamList, 'NewWorkout'>;
 
 // Timing options
 const WORK_OPTIONS = [
@@ -135,7 +135,7 @@ const NewWorkoutScreen = () => {
   // A saved workout is no longer a draft
   const isSavedRef = useRef(false);
 
-  // Save draft to store when leaving the screen so the drawer can show "Resume Workout".
+  // Save draft to store when leaving the screen so that New Workout can bring it back.
   // Only persists when exercises have been added; clears the draft otherwise
   // so an empty new-workout screen never triggers the resume prompt.
   // Skipped entirely in edit mode — drafts are for new workouts only.
@@ -189,8 +189,7 @@ const NewWorkoutScreen = () => {
   }, [preferences, isEditMode]);
 
   const handleGoToPreferences = useCallback(() => {
-    // @ts-ignore — cross-stack drawer navigation
-    navigation.navigate('Profile', { screen: 'Preferences' });
+    navigation.navigate('Preferences');
   }, [navigation]);
 
   // Hydrate workout state when editing an existing workout
@@ -436,20 +435,12 @@ const NewWorkoutScreen = () => {
 
       // Close the builder, so that New Workout starts empty and nothing points
       // at the old ID of an edited workout
-      navigation.popToTop();
+      navigation.popTo('Tabs', { screen: 'Workouts' });
 
       if (startImmediately) {
         navigation.navigate('WorkoutExecution', { workoutId: savedWorkoutId });
       } else if (editedWorkoutId) {
-        // Navigate back to preview with the new workout ID
-        // @ts-ignore - navigating across stacks
-        navigation.navigate('Workouts', {
-          screen: 'WorkoutPreview',
-          params: { workoutId: savedWorkoutId },
-        });
-      } else {
-        // @ts-ignore - navigating across stacks
-        navigation.navigate('Workouts', { screen: 'WorkoutsList' });
+        navigation.navigate('WorkoutPreview', { workoutId: savedWorkoutId });
       }
     } catch (error: unknown) {
       console.error('Failed to save workout:', error);
@@ -537,7 +528,7 @@ const NewWorkoutScreen = () => {
     >
       {/* Header */}
       <View style={styles.header}>
-        {isEditMode ? (
+        {isEditMode && (
           <TouchableOpacity
             onPress={() => {
               setModalName(state.name);
@@ -552,10 +543,6 @@ const NewWorkoutScreen = () => {
             </Text>
             <PencilIcon size={22} color={theme.interactive.text} style={{ marginLeft: 8 }} />
           </TouchableOpacity>
-        ) : (
-          <Text variant="h1" style={{ color: theme.text.primary }}>
-            New Workout
-          </Text>
         )}
         {getEstimatedDuration() > 0 && (() => {
           const difficulty = getDifficulty(getAvgExerciseDifficulty());
@@ -587,7 +574,7 @@ const NewWorkoutScreen = () => {
                 min={1}
                 max={10}
                 size="small"
- inline
+                inline
               />
             <Stepper
                 label="Sets"
@@ -597,7 +584,7 @@ const NewWorkoutScreen = () => {
                 min={1}
                 max={5}
                 size="small"
- inline
+                inline
               />
 
           {/* Work */}
@@ -709,7 +696,7 @@ const NewWorkoutScreen = () => {
                       style={[
                         styles.tab,
                         { backgroundColor: theme.background.tertiary },
-                        state.activeCircuitTab === i && styles.tabActive,
+                        state.activeCircuitTab === i && { backgroundColor: theme.interactive.selected },
                       ]}
                       onPress={() => setActiveTab(i)}
                     >
@@ -718,7 +705,7 @@ const NewWorkoutScreen = () => {
                         style={[
                           styles.tabText,
                           { color: theme.text.secondary },
-                          state.activeCircuitTab === i && styles.tabTextActive,
+                          state.activeCircuitTab === i && { color: theme.interactive.onSelected },
                         ]}
                       >
                         C{i + 1}
@@ -728,7 +715,7 @@ const NewWorkoutScreen = () => {
                         style={[
                           styles.tabCount,
                           { color: theme.text.secondary },
-                          state.activeCircuitTab === i && styles.tabCountActive,
+                          state.activeCircuitTab === i && { color: theme.interactive.onSelected },
                         ]}
                       >
                         {(state.exercises[i] || []).length}
@@ -911,8 +898,8 @@ const styles = StyleSheet.create({
   },
   header: {
     paddingHorizontal: spacing[5],
-    paddingTop: 24,
-    marginBottom: 32,
+    paddingTop: spacing[2],
+    marginBottom: spacing[4],
   },
   editableHeader: {
     flexDirection: 'row',
@@ -957,21 +944,12 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.md,
     minWidth: 100,
   },
-  tabActive: {
-    backgroundColor: colors.primary[500],
-  },
   tabText: {
     fontWeight: '600',
     marginBottom: 2,
   },
-  tabTextActive: {
-    color: '#FFFFFF',
-  },
   tabCount: {
     fontSize: 11,
-  },
-  tabCountActive: {
-    color: '#FFFFFF',
   },
   summaryExerciseList: {
     gap: spacing[1],

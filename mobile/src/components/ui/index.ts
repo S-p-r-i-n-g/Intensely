@@ -13,6 +13,8 @@ export { SkeletonLoader, SkeletonText, SkeletonButton } from './SkeletonLoader';
 export { PillSelector } from './PillSelector';
 export { DifficultyLabel } from './DifficultyLabel';
 export { Toggle } from './Toggle';
+export { IconButton } from './IconButton';
+export { OverflowMenu } from './OverflowMenu';
 export { Stepper } from './Stepper';
 export { Accordion } from './Accordion';
 export { MultiPillSelector } from './MultiPillSelector';

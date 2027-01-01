@@ -13,14 +13,14 @@ import {
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { ProfileStackParamList } from '../../navigation/types';
+import { AppStackParamList } from '../../navigation/types';
 import { useAuthStore } from '../../stores';
 import { usersApi } from '../../api';
 import { getErrorMessage } from '../../utils/errors';
 import { useTheme } from '../../theme';
 import { colors, spacing, borderRadius } from '../../tokens';
 
-type NavigationProp = NativeStackNavigationProp<ProfileStackParamList, 'EditProfile'>;
+type NavigationProp = NativeStackNavigationProp<AppStackParamList, 'EditProfile'>;
 
 const EditProfileScreen = () => {
   const navigation = useNavigation<NavigationProp>();

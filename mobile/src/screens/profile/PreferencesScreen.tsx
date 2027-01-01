@@ -7,7 +7,7 @@ import {
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { ProfileStackParamList } from '../../navigation/types';
+import { AppStackParamList } from '../../navigation/types';
 import { useAuthStore } from '../../stores';
 import { usersApi } from '../../api';
 import { showAlert } from '../../utils/alert';
@@ -15,7 +15,7 @@ import { useTheme } from '../../theme';
 import { Text, Button, PillSelector, Stepper } from '../../components/ui';
 import { spacing } from '../../tokens';
 
-type NavigationProp = NativeStackNavigationProp<ProfileStackParamList, 'Preferences'>;
+type NavigationProp = NativeStackNavigationProp<AppStackParamList, 'Preferences'>;
 
 // Pill options (same as NewWorkoutScreen)
 const WORK_OPTIONS = [
@@ -109,9 +109,6 @@ const PreferencesScreen = () => {
     <ScrollView style={[styles.container, { backgroundColor: theme.background.primary }]}>
       {/* Header */}
       <View style={styles.header}>
-        <Text variant="h2" style={{ color: theme.text.primary }}>
-          Workout Preferences
-        </Text>
         <Text variant="body" style={{ color: theme.text.secondary }}>
           Set your default workout timing. You can always override these when creating a workout.
         </Text>
@@ -127,7 +124,7 @@ const PreferencesScreen = () => {
               min={1}
               max={10}
               size="small"
- inline
+              inline
             />
           <Stepper
               label="Sets"
@@ -137,7 +134,7 @@ const PreferencesScreen = () => {
               min={1}
               max={5}
               size="small"
- inline
+              inline
             />
       </View>
 
@@ -208,7 +205,7 @@ const styles = StyleSheet.create({
   },
   header: {
     padding: spacing[5],
-    paddingTop: spacing[8],
+    paddingTop: spacing[2],
     gap: spacing[2],
   },
   section: {

@@ -1,43 +1,14 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import type { DrawerNavigationProp } from '@react-navigation/drawer';
-import { DrawerParamList, HistoryStackParamList } from '../../navigation/types';
+import { useFocusEffect } from '@react-navigation/native';
+import { useOpenWorkoutBuilder } from '../../hooks';
 import { historyApi } from '../../api';
 import type { WorkoutHistoryItem } from '../../types/api';
 import { EmptyState } from '../../components/EmptyState';
 import { Button, Card, SkeletonLoader, Text } from '../../components/ui';
+import { formatCompletedAt, formatDuration } from '../../utils/historyFormat';
 import { useTheme } from '../../theme';
 import { colors, spacing } from '../../tokens';
-
-type NavigationProp = NativeStackNavigationProp<HistoryStackParamList, 'WorkoutHistory'>;
-
-const formatCompletedAt = (iso: string): string => {
-  const date = new Date(iso);
-  const today = new Date();
-  const yesterday = new Date();
-  yesterday.setDate(today.getDate() - 1);
-
-  let day: string;
-  if (date.toDateString() === today.toDateString()) {
-    day = 'Today';
-  } else if (date.toDateString() === yesterday.toDateString()) {
-    day = 'Yesterday';
-  } else {
-    day = date.toLocaleDateString(undefined, {
-      weekday: 'short',
-      month: 'short',
-      day: 'numeric',
-      year: date.getFullYear() === today.getFullYear() ? undefined : 'numeric',
-    });
-  }
-  const time = date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-  return `${day}, ${time}`;
-};
-
-const formatDuration = (seconds: number): string =>
-  seconds < 60 ? `${seconds} sec` : `${Math.round(seconds / 60)} min`;
 
 const HistoryCard = ({ workout }: { workout: WorkoutHistoryItem }) => {
   const metrics = [
@@ -57,7 +28,7 @@ const HistoryCard = ({ workout }: { workout: WorkoutHistoryItem }) => {
 };
 
 const WorkoutHistoryScreen = () => {
-  const navigation = useNavigation<NavigationProp>();
+  const openWorkoutBuilder = useOpenWorkoutBuilder();
   const { theme } = useTheme();
   const [workouts, setWorkouts] = useState<WorkoutHistoryItem[]>([]);
   const [hasMore, setHasMore] = useState(false);
@@ -127,14 +98,6 @@ const WorkoutHistoryScreen = () => {
     loadFirstPage();
   };
 
-  const handleCreateWorkout = () => {
-    // NewWorkout is in the Home stack
-    navigation.getParent<DrawerNavigationProp<DrawerParamList>>()?.navigate('Home', {
-      screen: 'NewWorkout',
-      params: {},
-    });
-  };
-
   if (isLoading) {
     return (
       <View
@@ -165,7 +128,7 @@ const WorkoutHistoryScreen = () => {
         title="No Completed Workouts Yet"
         description="Workouts you finish will show up here."
         buttonText="Create Workout"
-        onPress={handleCreateWorkout}
+        onPress={openWorkoutBuilder}
       />
     );
   }
