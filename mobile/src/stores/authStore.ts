@@ -55,7 +55,7 @@ const listenForAuthLinks = async (): Promise<void> => {
   if (isListeningForAuthLinks) return;
   isListeningForAuthLinks = true;
 
-  const handleUrl = async (url: string | null) => {
+  const handleUrl = async (url: string | null | undefined) => {
     if (!url) return;
     const code = /[?&]code=([^&#]+)/.exec(url)?.[1];
     if (!code && !/[?&#]error_code=/.test(url)) return;
