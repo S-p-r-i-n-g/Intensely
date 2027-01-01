@@ -147,8 +147,10 @@ const WorkoutExecutionScreen = () => {
 
       setSaveFailed(false);
       navigation.replace('WorkoutComplete', {
-        sessionId: completed.id,
+        workoutName: completed.workout.name,
         durationSeconds: completed.durationSeconds,
+        circuits: completed.circuitsCompleted,
+        exercises: completed.totalExercisesCompleted,
         caloriesBurned: completed.workout.estimatedCalories,
       });
     } catch (error: unknown) {

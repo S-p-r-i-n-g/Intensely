@@ -54,7 +54,13 @@ export type AppStackParamList = {
   };
   WorkoutPreview: { workoutId: string };
   WorkoutExecution: { workoutId: string };
-  WorkoutComplete: { sessionId: string; durationSeconds: number; caloriesBurned?: number };
+  WorkoutComplete: {
+    workoutName: string;
+    durationSeconds: number;
+    circuits: number;
+    exercises: number;
+    caloriesBurned?: number;
+  };
   ExerciseDetail: { exerciseId: string };
   CreateExercise: { exercise?: Partial<Exercise> } | undefined;
   Profile: undefined;

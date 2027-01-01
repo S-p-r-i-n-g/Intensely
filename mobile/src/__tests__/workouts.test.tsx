@@ -66,7 +66,10 @@ describe('finishing a workout', () => {
   it('saves it to the history once', async () => {
     await finishWorkout();
 
-    await waitFor(() => expect(mockNavigation.replace).toHaveBeenCalledWith('WorkoutComplete', expect.anything()));
+    await waitFor(() => expect(mockNavigation.replace).toHaveBeenCalledWith(
+      'WorkoutComplete',
+      expect.objectContaining({ workoutName: 'Morning Burn', circuits: 1, exercises: 4 })
+    ));
     expect(fakeSupabase.rows('workout_history')).toEqual([
       expect.objectContaining({
         user_id: TEST_USER.id,
