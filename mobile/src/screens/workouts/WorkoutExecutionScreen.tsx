@@ -1,15 +1,15 @@
-import React, { useEffect, useState, useRef, useCallback } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import {
   View,
   StyleSheet,
   Dimensions,
-  Platform,
   Modal,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text, Button, SkeletonLoader, SkeletonText, SkeletonButton } from '../../components/ui';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { SpeakerWaveIcon, SpeakerXMarkIcon } from 'react-native-heroicons/outline';
 import { RouteProp } from '@react-navigation/native';
 import { HomeStackParamList } from '../../navigation/types';
 import { workoutsApi, sessionsApi } from '../../api';
@@ -17,7 +17,9 @@ import type { Workout, CompletedWorkout } from '../../types/api';
 import { createUuid } from '../../utils/uuid';
 import { withTimeout } from '../../utils/timeout';
 import { showAlert } from '../../utils/alert';
-import { CIRCUIT_REST_SECONDS } from '../../utils/workoutTiming';
+import { getPreviousPosition, IntervalType } from '../../utils/workoutTiming';
+import { playSound, prepareSounds } from '../../utils/sounds';
+import { useScreenAwake, useSoundSetting, useWorkoutTimer } from '../../hooks';
 import { useTheme } from '../../theme';
 import { colors, spacing, borderRadius } from '../../tokens';
 
@@ -29,7 +31,8 @@ const { width } = Dimensions.get('window');
 // The controls are disabled while saving, so a save must never wait forever
 const SAVE_TIMEOUT_MS = 15000;
 
-type IntervalType = 'warmUp' | 'work' | 'rest' | 'circuitRest' | 'coolDown';
+// A sound for a change that happened while the app was in the background would confuse
+const SOUND_MAX_LATE_MS = 2000;
 
 const INTERVAL_LABELS: Record<IntervalType, string> = {
   warmUp: 'WARM UP',
@@ -47,16 +50,6 @@ const WorkoutExecutionScreen = () => {
   // Workout data
   const [workout, setWorkout] = useState<Workout | null>(null);
 
-  // Progress tracking
-  const [currentCircuitIndex, setCurrentCircuitIndex] = useState(0);
-  const [currentSetIndex, setCurrentSetIndex] = useState(0);
-  const [currentExerciseIndex, setCurrentExerciseIndex] = useState(0);
-
-  // Timer state
-  const [intervalType, setIntervalType] = useState<IntervalType>('work');
-  const [timeRemaining, setTimeRemaining] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
-  const [totalElapsedTime, setTotalElapsedTime] = useState(0);
   const [showQuitModal, setShowQuitModal] = useState(false);
 
   // Saving the finished workout
@@ -65,187 +58,13 @@ const WorkoutExecutionScreen = () => {
   const startedAtRef = useRef(new Date().toISOString());
   const completedWorkoutRef = useRef<CompletedWorkout | null>(null);
 
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const elapsedTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const shouldAutoProgressRef = useRef(true);
+  const { soundOn, toggleSound } = useSoundSetting();
+  useScreenAwake('workout');
 
-  useEffect(() => {
-    loadWorkoutAndStartSession();
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-      if (elapsedTimerRef.current) clearInterval(elapsedTimerRef.current);
-    };
-  }, []);
-
-  // Auto-restart timer when exercise/set/circuit changes or time is reset
-  useEffect(() => {
-    if (workout && !isPaused && timeRemaining > 0 && shouldAutoProgressRef.current) {
-      console.log('Timer restart triggered:', {
-        exercise: currentExerciseIndex,
-        set: currentSetIndex,
-        circuit: currentCircuitIndex,
-        intervalType,
-        timeRemaining
-      });
-      // Clear any existing timer
-      if (timerRef.current) clearInterval(timerRef.current);
-
-      // Start new timer
-      timerRef.current = setInterval(() => {
-        setTimeRemaining((prev) => {
-          if (prev <= 1) {
-            // Timer reached 0, move to next interval on next tick
-            if (timerRef.current) clearInterval(timerRef.current);
-            setTimeout(() => moveToNextInterval(), 0);
-            return 0;
-          }
-          return prev - 1;
-        });
-      }, 1000);
-    }
-
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
-  }, [workout, currentExerciseIndex, currentSetIndex, currentCircuitIndex, intervalType, timeRemaining, isPaused]);
-
-  const loadWorkoutAndStartSession = async () => {
-    try {
-      shouldAutoProgressRef.current = false; // Prevent auto-start during load
-      const response = await workoutsApi.getByIdWithCircuits(route.params.workoutId);
-      const workoutData = response.data;
-      if (!workoutData.circuits?.length || workoutData.circuits.some((c) => c.exercises.length === 0)) {
-        throw new Error('This workout has no exercises.');
-      }
-      setWorkout(workoutData);
-
-      startedAtRef.current = new Date().toISOString();
-      setIntervalType(workoutData.warmUpSeconds > 0 ? 'warmUp' : 'work');
-      setTimeRemaining(workoutData.warmUpSeconds || workoutData.intervalSeconds);
-      shouldAutoProgressRef.current = true;
-      startElapsedTimer();
-    } catch (error: unknown) {
-      console.error('Failed to load workout:', error);
-      showAlert('Error', 'Could not load this workout. Please try again.');
-      navigation.goBack();
-    }
-  };
-
-
-  const startElapsedTimer = () => {
-    if (elapsedTimerRef.current) clearInterval(elapsedTimerRef.current);
-    elapsedTimerRef.current = setInterval(() => {
-      setTotalElapsedTime((prev) => prev + 1);
-    }, 1000);
-  };
-
-  const stopTimer = () => {
-    if (timerRef.current) clearInterval(timerRef.current);
-    if (elapsedTimerRef.current) clearInterval(elapsedTimerRef.current);
-  };
-
-  const moveToNextInterval = () => {
-    if (!workout) return;
-
-    const currentCircuit = workout.circuits![currentCircuitIndex];
-    const isLastExerciseInCircuit = currentExerciseIndex === currentCircuit.exercises.length - 1;
-
-    if (intervalType === 'work') {
-      // After work interval, check if we need rest or move to next exercise
-      if (isLastExerciseInCircuit) {
-        // Last exercise in set - move to rest
-        setIntervalType('rest');
-        setTimeRemaining(workout.restSeconds);
-      } else {
-        // Not last exercise - move directly to next exercise (no rest)
-        setCurrentExerciseIndex((prev) => prev + 1);
-        setTimeRemaining(workout.intervalSeconds);
-        // intervalType stays as 'work'
-      }
-    } else if (intervalType === 'rest') {
-      // After rest, move to next set or circuit
-      moveToNextSet();
-    } else if (intervalType === 'coolDown') {
-      completeWorkout();
-    } else {
-      // After the warm-up or a circuit rest, start the circuit
-      setIntervalType('work');
-      setTimeRemaining(workout.intervalSeconds);
-    }
-  };
-
-  const moveToNextSet = () => {
-    if (!workout) return;
-
-    const isLastSet = currentSetIndex === workout.setsPerCircuit - 1;
-
-    if (isLastSet) {
-      // Move to next circuit or finish workout
-      const isLastCircuit = currentCircuitIndex === workout.circuits!.length - 1;
-
-      if (isLastCircuit) {
-        if (workout.coolDownSeconds > 0) {
-          setIntervalType('coolDown');
-          setTimeRemaining(workout.coolDownSeconds);
-        } else {
-          completeWorkout();
-        }
-      } else {
-        // Move to next circuit
-        setCurrentCircuitIndex((prev) => prev + 1);
-        setCurrentSetIndex(0);
-        setCurrentExerciseIndex(0);
-        setIntervalType('circuitRest');
-        setTimeRemaining(CIRCUIT_REST_SECONDS);
-      }
-    } else {
-      // Move to next set, back to first exercise
-      setCurrentSetIndex((prev) => prev + 1);
-      setCurrentExerciseIndex(0);
-      setIntervalType('work');
-      setTimeRemaining(workout.intervalSeconds);
-    }
-  };
-
-  const moveToPreviousExercise = () => {
-    if (!workout) return;
-
-    if (currentExerciseIndex > 0) {
-      setCurrentExerciseIndex(currentExerciseIndex - 1);
-      setIntervalType('work');
-      setTimeRemaining(workout.intervalSeconds);
-    } else if (currentSetIndex > 0) {
-      setCurrentSetIndex(currentSetIndex - 1);
-      setCurrentExerciseIndex(workout.circuits![currentCircuitIndex].exercises.length - 1);
-      setIntervalType('work');
-      setTimeRemaining(workout.intervalSeconds);
-    } else if (currentCircuitIndex > 0) {
-      const prevCircuit = workout.circuits![currentCircuitIndex - 1];
-      setCurrentCircuitIndex(currentCircuitIndex - 1);
-      setCurrentSetIndex(workout.setsPerCircuit - 1);
-      setCurrentExerciseIndex(prevCircuit.exercises.length - 1);
-      setIntervalType('work');
-      setTimeRemaining(workout.intervalSeconds);
-    }
-  };
-
-  const togglePause = () => {
-    if (isPaused) {
-      // Resume - useEffect will restart countdown timer
-      startElapsedTimer();
-      setIsPaused(false);
-    } else {
-      stopTimer();
-      setIsPaused(true);
-    }
-  };
-
-  const completeWorkout = () => {
+  const completeWorkout = (completedAt: Date, durationSeconds: number) => {
     // Finishing twice (e.g. a double tap on Skip) must not save twice
     if (!workout || completedWorkoutRef.current) return;
 
-    stopTimer();
-    shouldAutoProgressRef.current = false;
     setShowQuitModal(false);
 
     const circuits = workout.circuits ?? [];
@@ -255,14 +74,50 @@ const WorkoutExecutionScreen = () => {
       id: createUuid(),
       workout,
       startedAt: startedAtRef.current,
-      completedAt: new Date().toISOString(),
-      durationSeconds: totalElapsedTime,
+      completedAt: completedAt.toISOString(),
+      durationSeconds,
       circuitsCompleted: circuits.length,
       totalExercisesCompleted: exercisesPerSet * workout.setsPerCircuit,
     };
 
     saveCompletedWorkout();
   };
+
+  const timer = useWorkoutTimer({
+    onIntervalChange: ({ interval }, lateMs) => {
+      if (soundOn && lateMs < SOUND_MAX_LATE_MS) playSound(interval === 'work' ? 'work' : 'rest');
+    },
+    onFinish: ({ completedAt, durationSeconds, lateMs }) => {
+      if (soundOn && lateMs < SOUND_MAX_LATE_MS) playSound('finish');
+      completeWorkout(completedAt, durationSeconds);
+    },
+  });
+
+  useEffect(() => {
+    prepareSounds();
+    let isOpen = true;
+    const loadAndStart = async () => {
+      try {
+        const { data } = await workoutsApi.getByIdWithCircuits(route.params.workoutId);
+        if (!isOpen) return;
+        if (!data.circuits?.length || data.circuits.some((c) => c.exercises.length === 0)) {
+          throw new Error('This workout has no exercises.');
+        }
+        setWorkout(data);
+        startedAtRef.current = new Date().toISOString();
+        timer.start(data);
+      } catch (error: unknown) {
+        console.error('Failed to load workout:', error);
+        if (!isOpen) return;
+        showAlert('Error', 'Could not load this workout. Please try again.');
+        navigation.goBack();
+      }
+    };
+    loadAndStart();
+    return () => {
+      isOpen = false;
+    };
+  }, []);
 
   const saveCompletedWorkout = async () => {
     const completed = completedWorkoutRef.current;
@@ -299,7 +154,7 @@ const WorkoutExecutionScreen = () => {
   const confirmQuit = async () => {
     console.log('Confirm quit pressed');
     setShowQuitModal(false);
-    stopTimer();
+    timer.stop();
 
     console.log('Navigating back to home');
     // Use popToTop to go back to the root of the stack (HomeMain)
@@ -313,7 +168,7 @@ const WorkoutExecutionScreen = () => {
     setShowQuitModal(false);
   };
 
-  if (!workout || !workout.circuits) {
+  if (!workout?.circuits || !timer.view) {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: theme.background.primary }]}>
         <View style={styles.skeletonContainer}>
@@ -329,6 +184,13 @@ const WorkoutExecutionScreen = () => {
     );
   }
 
+  const { position, secondsRemaining, elapsedSeconds, isPaused } = timer.view;
+  const {
+    circuit: currentCircuitIndex,
+    set: currentSetIndex,
+    exercise: currentExerciseIndex,
+    interval: intervalType,
+  } = position;
   const currentCircuit = workout.circuits[currentCircuitIndex];
   const currentExercise = currentCircuit.exercises[currentExerciseIndex];
   const totalExercisesInCircuit = currentCircuit.exercises.length;
@@ -359,10 +221,25 @@ const WorkoutExecutionScreen = () => {
           disabled={isSaving}
           style={styles.quitButton}
           textStyle={styles.quitButtonText}
+          accessibilityLabel="Quit workout"
         >
           ✕ Quit
         </Button>
-        <Text style={[styles.elapsedTime, { color: theme.text.primary }]}>{formatTime(totalElapsedTime)}</Text>
+        <View style={styles.headerRight}>
+          <Text style={[styles.elapsedTime, { color: theme.text.primary }]}>{formatTime(elapsedSeconds)}</Text>
+          <Button
+            variant="ghost"
+            onPress={toggleSound}
+            style={styles.soundButton}
+            accessibilityLabel={soundOn ? 'Turn sounds off' : 'Turn sounds on'}
+          >
+            {soundOn ? (
+              <SpeakerWaveIcon size={24} color={theme.text.primary} />
+            ) : (
+              <SpeakerXMarkIcon size={24} color={theme.text.secondary} />
+            )}
+          </Button>
+        </View>
       </View>
 
       {/* Progress Bar */}
@@ -389,7 +266,7 @@ const WorkoutExecutionScreen = () => {
           style={[styles.timerText, intervalType === 'work' ? styles.timerWork : styles.timerRest]}
           maxFontSizeMultiplier={1.2}
         >
-          {formatTime(timeRemaining)}
+          {formatTime(secondsRemaining)}
         </Text>
       </View>
 
@@ -416,8 +293,9 @@ const WorkoutExecutionScreen = () => {
       <View style={styles.controlsContainer}>
         <Button
           variant="secondary"
-          onPress={moveToPreviousExercise}
-          disabled={isSaving || (currentCircuitIndex === 0 && currentSetIndex === 0 && currentExerciseIndex === 0)}
+          onPress={timer.previous}
+          disabled={isSaving || !getPreviousPosition(workout, position)}
+          accessibilityLabel="Previous exercise"
           style={{ flex: 1 }}
         >
           ← Previous
@@ -425,8 +303,9 @@ const WorkoutExecutionScreen = () => {
 
         <Button
           variant="primary"
-          onPress={togglePause}
+          onPress={timer.togglePause}
           disabled={isSaving}
+          accessibilityLabel={isPaused ? 'Resume workout' : 'Pause workout'}
           style={{ flex: 1.5 }}
         >
           {isPaused ? '▶ Resume' : '⏸ Pause'}
@@ -434,8 +313,9 @@ const WorkoutExecutionScreen = () => {
 
         <Button
           variant="secondary"
-          onPress={moveToNextInterval}
+          onPress={timer.skip}
           disabled={isSaving}
+          accessibilityLabel="Skip to next interval"
           style={{ flex: 1 }}
         >
           Skip →
@@ -542,6 +422,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing[5],
     paddingVertical: spacing[4],
   },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[2],
+  },
+  soundButton: {
+    minWidth: 44,
+    minHeight: 44,
+    paddingHorizontal: 0,
+    paddingVertical: 0,
+  },
   quitButton: {
     padding: spacing[2],
   },
@@ -581,7 +472,7 @@ const styles = StyleSheet.create({
   },
   timerContainer: {
     alignItems: 'center',
-    paddingVertical: 40,
+    paddingVertical: spacing[5],
   },
   intervalLabel: {
     fontSize: 18,
@@ -591,6 +482,8 @@ const styles = StyleSheet.create({
   },
   timerText: {
     fontSize: 96,
+    // Without its own line height it gets the body text's, which cuts the digits off on iOS
+    lineHeight: 112,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
@@ -607,6 +500,7 @@ const styles = StyleSheet.create({
   },
   exerciseTitle: {
     fontSize: 28,
+    lineHeight: 36,
     fontWeight: 'bold',
     textAlign: 'center',
     marginBottom: spacing[4],

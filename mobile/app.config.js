@@ -28,6 +28,14 @@ module.exports = {
       output: "single",
       favicon: "./assets/favicon.png",
     },
+    plugins: [
+      // The app only plays short sounds: no recording, and none while it is in the background
+      ["expo-audio", {
+        microphonePermission: false,
+        recordAudioAndroid: false,
+        enableBackgroundPlayback: false,
+      }],
+    ],
     extra: {
       // These will be available via expo-constants
       EXPO_PUBLIC_SUPABASE_URL: process.env.EXPO_PUBLIC_SUPABASE_URL,

@@ -49,6 +49,8 @@ export const Stepper: React.FC<StepperProps> = ({
         <TouchableOpacity
           onPress={onDecrease}
           disabled={!canDecrease}
+          accessibilityRole="button"
+          accessibilityLabel={label ? `Decrease ${label}` : 'Decrease'}
           style={[
             styles.button,
             {
@@ -82,6 +84,8 @@ export const Stepper: React.FC<StepperProps> = ({
         <TouchableOpacity
           onPress={onIncrease}
           disabled={!canIncrease}
+          accessibilityRole="button"
+          accessibilityLabel={label ? `Increase ${label}` : 'Increase'}
           style={[
             styles.button,
             {

@@ -61,6 +61,8 @@ export const SettingsAccordion: React.FC<SettingsAccordionProps> = ({
     <Card variant="filled" padding="small" style={styles.card}>
       <TouchableOpacity
         onPress={onToggle}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: isOpen }}
         style={[styles.header, { backgroundColor: theme.background.elevated }]}
         activeOpacity={0.7}
       >

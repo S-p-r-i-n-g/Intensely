@@ -23,6 +23,8 @@ export const ProfileIcon = () => {
       style={styles.container}
       onPress={handlePress}
       activeOpacity={0.7}
+      accessibilityRole="button"
+      accessibilityLabel="Profile"
     >
       <Text style={styles.initial}>{initial}</Text>
     </TouchableOpacity>
