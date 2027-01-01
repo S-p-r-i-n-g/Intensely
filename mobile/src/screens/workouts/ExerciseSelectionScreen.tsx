@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
   View,
-  Text,
   TouchableOpacity,
   StyleSheet,
   FlatList,
@@ -20,6 +19,7 @@ import { colors, spacing, borderRadius } from '../../tokens';
 import { HeartIcon } from 'react-native-heroicons/outline';
 import { HeartIcon as HeartIconSolid } from 'react-native-heroicons/solid';
 import { FilterChip } from '../../components/exercises';
+import { Text } from '../../components/ui';
 
 type NavigationProp = NativeStackNavigationProp<AppStackParamList, 'ExerciseSelection'>;
 type RoutePropType = RouteProp<AppStackParamList, 'ExerciseSelection'>;
@@ -168,6 +168,7 @@ const ExerciseSelectionScreen = () => {
 
   const renderExerciseCard = ({ item }: { item: Exercise }) => {
     const isSelected = selectedIds.includes(item.id);
+    const description = item.description?.trim();
 
     return (
       <TouchableOpacity
@@ -187,6 +188,11 @@ const ExerciseSelectionScreen = () => {
         <View style={styles.cardContent}>
           <View style={styles.exerciseInfo}>
             <Text style={[styles.exerciseName, { color: theme.text.primary }]}>{item.name}</Text>
+            {!!description && (
+              <Text variant="bodySmall" color="secondary" numberOfLines={3} style={styles.description}>
+                {description}
+              </Text>
+            )}
             {item.primaryMuscles.length > 0 && (
               <View style={styles.muscleGroupsContainer}>
                 {item.primaryMuscles.slice(0, 3).map((muscle) => (
@@ -391,6 +397,9 @@ const styles = StyleSheet.create({
   exerciseName: {
     fontSize: 16,
     fontWeight: '600',
+    marginBottom: spacing[1],
+  },
+  description: {
     marginBottom: spacing[2],
   },
   muscleGroupsContainer: {
@@ -404,7 +413,8 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.sm,
   },
   muscleTagText: {
-    fontSize: 10,
+    fontSize: 12,
+    lineHeight: 16,
     fontWeight: '600',
     textTransform: 'capitalize',
   },
