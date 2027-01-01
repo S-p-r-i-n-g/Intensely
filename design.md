@@ -206,6 +206,18 @@ export const buttonStyles = {
 };
 ```
 
+### Profile Photo
+
+Use `Avatar` wherever a person is shown, and `ProfilePhotoPicker` to change the photo.
+
+- **Shape and sizes**: a circle. 36pt in headers, 64pt on Profile, 96pt on Edit Profile.
+- **Without a photo**, or when it can't be loaded: the first letter of the name, in the neutral `interactive.selected` color. Not red, which marks the main action.
+- **Changing it**: a camera badge and the words "Add photo" or "Change photo". Photo, badge and words are one button.
+- **Choices**: Take Photo (phones only), Choose Photo and, when there is one, Remove Photo. With a single choice the menu is skipped.
+- **Cropping**: always square, with the circle shown. Phones use their own crop screen, web uses `PhotoCropper`.
+- **Saving**: the new photo shows right away under a spinner. If saving fails, the old one comes back with a message.
+- **File**: 512x512 JPEG, usually under 100 KB, with hidden details such as location removed. It is private: only its owner can open it.
+
 ---
 
 ## 5. Layout & Grid

@@ -77,6 +77,8 @@ const respond = (status: number, body?: unknown) => ({
 class FakeSupabase {
   tables: Record<string, Row[]> = {};
   requests: FakeRequest[] = [];
+  /** Paths of the stored files, with the bucket first */
+  files = new Set<string>();
   password = TEST_USER.password;
   private failures: Failure[] = [];
 
@@ -84,6 +86,7 @@ class FakeSupabase {
     this.tables = {};
     this.requests = [];
     this.failures = [];
+    this.files.clear();
     this.password = TEST_USER.password;
   }
 
@@ -96,7 +99,7 @@ class FakeSupabase {
     this.failures.push({ method, path, error });
   }
 
-  fetch = async (input: unknown, init: { method?: string; headers?: HeadersInit; body?: string } = {}) => {
+  fetch = async (input: unknown, init: { method?: string; headers?: HeadersInit; body?: string | ArrayBuffer } = {}) => {
     const url = new URL(String(input));
     if (url.origin !== SUPABASE_URL) throw new Error(`Tests must not call ${url.origin}`);
 
@@ -104,7 +107,7 @@ class FakeSupabase {
       method: init.method ?? 'GET',
       path: url.pathname,
       params: url.searchParams,
-      body: init.body ? JSON.parse(init.body) : undefined,
+      body: typeof init.body === 'string' ? JSON.parse(init.body) : init.body,
     };
     this.requests.push(request);
 
@@ -118,6 +121,7 @@ class FakeSupabase {
     }
 
     if (request.path.startsWith('/auth/v1/')) return this.auth(request);
+    if (request.path.startsWith('/storage/v1/')) return this.storage(request);
     return this.rest(request, new Headers(init.headers));
   };
 
@@ -165,6 +169,24 @@ class FakeSupabase {
       default:
         throw new Error(`Fake Supabase does not support ${method} ${path}`);
     }
+  }
+
+  private storage({ method, path, body }: FakeRequest) {
+    const target = path.replace('/storage/v1/object/', '');
+    if (method === 'POST' && target.startsWith('sign/')) {
+      return this.files.has(target.replace('sign/', ''))
+        ? respond(200, { signedURL: `/object/${target}?token=signed` })
+        : respond(400, { statusCode: '404', error: 'not_found', message: 'Object not found' });
+    }
+    if (method === 'POST') {
+      this.files.add(target);
+      return respond(200, { Id: 'file-id', Key: target });
+    }
+    if (method === 'DELETE') {
+      (body as { prefixes: string[] }).prefixes.forEach((name) => this.files.delete(`${target}/${name}`));
+      return respond(200, []);
+    }
+    throw new Error(`Fake Supabase does not support ${method} ${path}`);
   }
 
   private rest({ method, path, params, body }: FakeRequest, headers: Headers) {

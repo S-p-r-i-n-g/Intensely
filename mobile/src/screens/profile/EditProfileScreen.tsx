@@ -18,6 +18,7 @@ import { useAuthStore } from '../../stores';
 import { usersApi } from '../../api';
 import { getErrorMessage } from '../../utils/errors';
 import { useTheme } from '../../theme';
+import { ProfilePhotoPicker } from '../../components/profile/ProfilePhotoPicker';
 import { colors, spacing, borderRadius } from '../../tokens';
 
 type NavigationProp = NativeStackNavigationProp<AppStackParamList, 'EditProfile'>;
@@ -33,11 +34,10 @@ const EditProfileScreen = () => {
   const [feedback, setFeedback] = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
 
   useEffect(() => {
-    if (profile) {
-      setFirstName(profile.firstName || '');
-      setLastName(profile.lastName || '');
-    }
-  }, [profile]);
+    setFirstName(profile?.firstName || '');
+    setLastName(profile?.lastName || '');
+    // Only when the saved name changes, so a new photo doesn't undo typing
+  }, [profile?.firstName, profile?.lastName]);
 
   useEffect(() => {
     if (feedback) {
@@ -84,19 +84,11 @@ const EditProfileScreen = () => {
             { backgroundColor: feedback.type === 'success' ? colors.success[500] : colors.error[500] },
           ]}
         >
-          <Text style={styles.feedbackText}>{feedback.msg}</Text>
+          <Text style={styles.feedbackText} accessibilityRole="alert">{feedback.msg}</Text>
         </Animated.View>
       )}
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.content}>
-        {/* Avatar Section */}
-        <View style={styles.avatarSection}>
-          <View style={styles.avatarContainer}>
-            <Text style={styles.avatarText}>
-              {firstName?.charAt(0) || profile?.email?.charAt(0) || 'U'}
-            </Text>
-          </View>
-          <Text style={[styles.avatarHint, { color: theme.text.tertiary }]}>Tap to change avatar (coming soon)</Text>
-        </View>
+        <ProfilePhotoPicker onFeedback={setFeedback} />
 
         {/* Form Section */}
         <View style={styles.section}>
@@ -163,28 +155,6 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingBottom: spacing[10],
-  },
-  avatarSection: {
-    alignItems: 'center',
-    paddingVertical: spacing[8],
-  },
-  avatarContainer: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: colors.primary[500],
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: spacing[3],
-  },
-  avatarText: {
-    fontSize: 40,
-    fontWeight: 'bold',
-    color: '#fff',
-    textTransform: 'uppercase',
-  },
-  avatarHint: {
-    fontSize: 13,
   },
   section: {
     paddingHorizontal: spacing[5],

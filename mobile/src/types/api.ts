@@ -9,6 +9,9 @@ export interface User {
   email: string;
   firstName?: string | null;
   lastName?: string | null;
+  /** Where the profile photo is stored */
+  avatarPath?: string | null;
+  /** A temporary link that shows it. Missing if the link could not be made */
   avatarUrl?: string | null;
   fitnessLevel: string;
   createdAt: string;
