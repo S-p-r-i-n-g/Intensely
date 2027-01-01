@@ -123,7 +123,7 @@ const WorkoutCard = ({ workout, theme, onPress, onStart }: WorkoutCardProps) => 
         <Text style={[styles.metricText, { color: theme.text.secondary }]}>
           {duration} min
         </Text>
-        {calories && (
+        {!!calories && (
           <>
             <View style={[styles.metricDot, { backgroundColor: theme.text.tertiary }]} />
             <Text style={[styles.metricText, { color: theme.text.secondary }]}>

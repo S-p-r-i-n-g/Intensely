@@ -124,6 +124,10 @@ export const Button: React.FC<ButtonProps> = ({
           color={variant === 'secondary' || variant === 'ghost' ? colors.primary[500] : '#FFFFFF'}
           size="small"
         />
+      ) : React.isValidElement(children) ? (
+        // Custom content, such as an icon with a label. iOS and Android can't
+        // be relied on to lay out a View inside a Text.
+        children
       ) : (
         <Text style={textStyleList}>{children}</Text>
       )}
