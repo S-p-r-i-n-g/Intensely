@@ -133,7 +133,7 @@ const SignUpScreen = () => {
               onPress={() => navigation.navigate('Login')}
               style={styles.backToLoginLink}
             >
-              <Text style={[styles.linkText, { color: colors.primary[600] }]}>
+              <Text style={[styles.linkText, { color: theme.interactive.text }]}>
                 Back to Sign In →
               </Text>
             </TouchableOpacity>
@@ -149,7 +149,7 @@ const SignUpScreen = () => {
                 onPress={() => navigation.navigate('Login')}
                 style={styles.backToLoginLink}
               >
-                <Text style={[styles.linkText, { color: colors.primary[600] }]}>
+                <Text style={[styles.linkText, { color: theme.interactive.text }]}>
                   Back to Sign In →
                 </Text>
               </TouchableOpacity>

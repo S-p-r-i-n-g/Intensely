@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Button } from './ui/Button';
 import { useTheme } from '../theme/ThemeContext';
-import { colors, spacing } from '../tokens';
+import { spacing } from '../tokens';
 import { BoltIcon } from 'react-native-heroicons/outline';
 
 interface EmptyStateProps {
@@ -23,7 +23,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   return (
     <View style={[styles.container, { backgroundColor: theme.background.primary }]}>
       <View style={styles.iconContainer}>
-        <BoltIcon size={48} color={colors.primary[500]} strokeWidth={1.5} />
+        <BoltIcon size={48} color={theme.interactive.text} strokeWidth={1.5} />
       </View>
       <Text style={[styles.title, { color: theme.text.primary }]}>
         {title}

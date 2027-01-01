@@ -13,6 +13,9 @@ export interface WorkoutDraft {
   setsPerCircuit?: number;
   workInterval?: number;
   restInterval?: number;
+  warmUp?: number;
+  coolDown?: number;
+  isSynced?: boolean;
   exercisesJson?: string;
 }
 

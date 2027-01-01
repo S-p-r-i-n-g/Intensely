@@ -109,9 +109,9 @@ export const Button: React.FC<ButtonProps> = ({
      variant === 'success' ||
      variant === 'successGradient' ||
      variant === 'accent' ||
-     variant === 'accentGradient') && { color: theme.text.inverse },
+     variant === 'accentGradient') && { color: theme.interactive.onPrimary },
     variant === 'secondary' && { color: theme.text.primary },
-    variant === 'ghost' && { color: colors.primary[500] },
+    variant === 'ghost' && { color: theme.interactive.text },
     styles[`${size}Text`],
     (disabled || loading) && styles.disabledText,
     textStyle,
@@ -121,7 +121,7 @@ export const Button: React.FC<ButtonProps> = ({
     <>
       {loading ? (
         <ActivityIndicator
-          color={variant === 'secondary' || variant === 'ghost' ? colors.primary[500] : '#FFFFFF'}
+          color={variant === 'secondary' || variant === 'ghost' ? theme.interactive.text : '#FFFFFF'}
           size="small"
         />
       ) : React.isValidElement(children) ? (

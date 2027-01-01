@@ -104,6 +104,23 @@ export const lightMode = {
     primaryPressed: colors.primary[700],
     secondary: colors.secondary[100],
     secondaryHover: colors.secondary[200],
+    onPrimary: '#FFFFFF',          // Text and icons on a primary or danger fill
+    text: colors.primary[500],     // Links, icons and numbers on a background
+    toggleOff: colors.secondary[500],
+  },
+
+  // Status text and icons on a background
+  status: {
+    danger: colors.error[500],
+    dangerBackground: colors.error[50],
+    success: colors.success[500],
+  },
+
+  // Workout timer. Blue, not green, so that work and rest still look different
+  // with red-green color blindness
+  timer: {
+    work: colors.primary[500],
+    rest: colors.accent[500],
   },
 } as const;
 
@@ -121,7 +138,7 @@ export const darkMode = {
   text: {
     primary: '#F1F5F9',    // Slightly softer white for reduced eye strain
     secondary: '#CBD5E1',
-    tertiary: '#64748B',
+    tertiary: '#94A3B8',   // 5.7:1 on cards
     inverse: '#0F172A',
   },
 
@@ -139,6 +156,22 @@ export const darkMode = {
     primaryPressed: colors.primary[300],
     secondary: colors.secondary[800],
     secondaryHover: colors.secondary[700],
+    onPrimary: '#FFFFFF',
+    text: colors.primary[400],     // primary[500] is too dark to read on these backgrounds
+    toggleOff: colors.secondary[500],
+  },
+
+  // Status text and icons on a background
+  status: {
+    danger: '#FCA5A5',
+    dangerBackground: '#450A0A',
+    success: '#4ADE80',
+  },
+
+  // Workout timer
+  timer: {
+    work: colors.primary[400],
+    rest: colors.accent[400],
   },
 } as const;
 
@@ -156,7 +189,7 @@ export const timerColors = {
 export const gradients = {
   // Primary gradient: Top-left to bottom-right (Gemini 3 recommendation)
   primary: {
-    colors: [colors.primary[400], colors.primary[500]],
+    colors: [colors.primary[500], colors.primary[600]], // White text needs 4.5:1 across all of it
     locations: [0, 1],
     start: { x: 0, y: 0 },
     end: { x: 1, y: 1 },

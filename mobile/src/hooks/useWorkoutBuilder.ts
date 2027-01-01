@@ -12,11 +12,6 @@ export type ChipMetric = {
   label: string;
 };
 
-export type SettingsGroups = {
-  structure: ChipMetric[];
-  timing: ChipMetric[];
-};
-
 export type ExerciseGroup = {
   label: string;
   exerciseIds: string[];
@@ -27,16 +22,8 @@ export type DifficultyLevel = 'beginner' | 'intermediate' | 'advanced';
 export type DifficultyResult = {
   label: 'Beginner' | 'Intermediate' | 'Advanced';
   level: DifficultyLevel;
-  color: string;
   score: number;
 };
-
-// Difficulty color constants (from design.md v1.3)
-export const DIFFICULTY_COLORS = {
-  beginner: '#15803D',    // success.500
-  intermediate: '#1D4ED8', // accent.500
-  advanced: '#D92D20',     // primary.500
-} as const;
 
 export type WorkoutSettings = {
   work: number;      // Work interval in seconds
@@ -259,20 +246,17 @@ export function useWorkoutBuilder(initial?: Partial<WorkoutState>) {
     );
   }, [state.settings, state.exercises, state.isSynced]);
 
-  // Generate grouped settings metrics for chip-based display
-  const getSettingsGroups = useCallback((): SettingsGroups => {
+  // One line of text, which wraps on narrow screens
+  const getSettingsSummary = useCallback((): string => {
     const { work, rest, circuits, sets, warmUp, coolDown } = state.settings;
-    const structure: ChipMetric[] = [
-      { value: `${circuits}`, label: 'Circuits' },
-      { value: `${sets}`, label: 'Sets' },
-    ];
-    const timing: ChipMetric[] = [
-      { value: `${work}s`, label: 'Work' },
-      { value: `${rest}s`, label: 'Rest' },
-    ];
-    if (warmUp > 0) timing.push({ value: `${warmUp / 60}m`, label: 'Warm Up' });
-    if (coolDown > 0) timing.push({ value: `${coolDown / 60}m`, label: 'Cool Down' });
-    return { structure, timing };
+    return [
+      `${circuits} circuit${circuits === 1 ? '' : 's'}`,
+      `${sets} set${sets === 1 ? '' : 's'}`,
+      `${work}s work`,
+      `${rest}s rest`,
+      warmUp > 0 && `${warmUp / 60} min warm-up`,
+      coolDown > 0 && `${coolDown / 60} min cool-down`,
+    ].filter(Boolean).join(' · ');
   }, [state.settings]);
 
   // Generate exercise metrics for chip-based display
@@ -342,7 +326,6 @@ export function useWorkoutBuilder(initial?: Partial<WorkoutState>) {
       return {
         label: 'Advanced',
         level: 'advanced',
-        color: DIFFICULTY_COLORS.advanced,
         score,
       };
     }
@@ -350,14 +333,12 @@ export function useWorkoutBuilder(initial?: Partial<WorkoutState>) {
       return {
         label: 'Intermediate',
         level: 'intermediate',
-        color: DIFFICULTY_COLORS.intermediate,
         score,
       };
     }
     return {
       label: 'Beginner',
       level: 'beginner',
-      color: DIFFICULTY_COLORS.beginner,
       score,
     };
   }, [state.settings, getTotalExercises]);
@@ -379,7 +360,7 @@ export function useWorkoutBuilder(initial?: Partial<WorkoutState>) {
     getCurrentExercises,
     getActiveCircuitIndex,
     getEstimatedDuration,
-    getSettingsGroups,
+    getSettingsSummary,
     getExercisesMetrics,
     getExerciseGroups,
     getTotalExercises,

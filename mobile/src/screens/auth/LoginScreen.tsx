@@ -63,7 +63,7 @@ const LoginScreen = () => {
         <View style={styles.inner}>
           {/* Branding Header */}
           <View style={styles.header}>
-            <Text variant="h1" style={styles.brandTitle}>
+            <Text variant="h1" style={[styles.brandTitle, { color: theme.interactive.text }]}>
               Intensely
             </Text>
             <Text variant="bodyLarge" color="secondary" style={styles.brandSubtitle}>
@@ -151,7 +151,7 @@ const LoginScreen = () => {
                 Not signed up yet?{' '}
               </Text>
               <TouchableOpacity onPress={() => navigation.navigate('SignUp')}>
-                <Text style={[styles.signUpLink, { color: colors.primary[500] }]}>
+                <Text style={[styles.signUpLink, { color: theme.interactive.text }]}>
                   Sign Up
                 </Text>
               </TouchableOpacity>
@@ -180,7 +180,6 @@ const styles = StyleSheet.create({
     marginBottom: spacing[12],
   },
   brandTitle: {
-    color: colors.primary[500],
     marginBottom: spacing[2],
   },
   brandSubtitle: {

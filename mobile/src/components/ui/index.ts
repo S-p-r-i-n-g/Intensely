@@ -11,6 +11,8 @@ export { Badge } from './Badge';
 export { ProgressBar } from './ProgressBar';
 export { SkeletonLoader, SkeletonText, SkeletonButton } from './SkeletonLoader';
 export { PillSelector } from './PillSelector';
+export { DifficultyLabel } from './DifficultyLabel';
+export { Toggle } from './Toggle';
 export { Stepper } from './Stepper';
 export { Accordion } from './Accordion';
 export { MultiPillSelector } from './MultiPillSelector';

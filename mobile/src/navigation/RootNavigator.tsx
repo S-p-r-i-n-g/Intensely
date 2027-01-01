@@ -8,11 +8,14 @@ import { AuthNavigator } from './AuthNavigator';
 import { DrawerNavigator } from './DrawerNavigator';
 import ResetPasswordScreen from '../screens/auth/ResetPasswordScreen';
 import { useAuthStore } from '../stores';
+import { useTheme } from '../theme';
+import { colors } from '../tokens';
 
 const Stack = createStackNavigator<RootStackParamList>();
 
 export const RootNavigator = () => {
   const { user, isInitialized, isRecoveringPassword, initialize } = useAuthStore();
+  const { theme } = useTheme();
   const initialized = useRef(false);
 
   useEffect(() => {
@@ -25,8 +28,8 @@ export const RootNavigator = () => {
   // Show loading only while initializing auth (not during operations like sign out)
   if (!isInitialized) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#FF6B35" />
+      <View style={[styles.loadingContainer, { backgroundColor: theme.background.primary }]}>
+        <ActivityIndicator size="large" color={colors.primary[500]} />
       </View>
     );
   }
@@ -51,6 +54,5 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#fff',
   },
 });

@@ -19,17 +19,8 @@ import { useTheme } from '../../theme';
 import { colors, spacing, borderRadius } from '../../tokens';
 import type { LightModeColors, DarkModeColors } from '../../tokens/colors';
 import { PlayIcon } from 'react-native-heroicons/outline';
+import { DifficultyLabel } from '../../components/ui';
 import { EmptyState } from '../../components/EmptyState';
-import { DIFFICULTY_COLORS, DifficultyLevel } from '../../hooks/useWorkoutBuilder';
-
-// Helper to get difficulty color (matches design.md v1.3)
-const getDifficultyColor = (level?: string): string => {
-  const normalizedLevel = (level?.toLowerCase() || 'intermediate') as DifficultyLevel;
-  return DIFFICULTY_COLORS[normalizedLevel] || DIFFICULTY_COLORS.intermediate;
-};
-
-// Helper to capitalize first letter
-const capitalize = (s?: string) => s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
 
 // Check if circuits are "synced" (all have the same exercises in the same order)
 const areCircuitsSynced = (circuits: Circuit[]): boolean => {
@@ -134,9 +125,7 @@ const WorkoutCard = ({ workout, theme, onPress, onStart }: WorkoutCardProps) => 
           </>
         )}
         <View style={[styles.metricDot, { backgroundColor: theme.text.tertiary }]} />
-        <Text style={[styles.metricText, { color: getDifficultyColor(difficulty), fontWeight: '600' }]}>
-          {capitalize(difficulty)}
-        </Text>
+        <DifficultyLabel level={difficulty} />
       </View>
 
       {/* Exercise Preview (single or multi-line) */}
@@ -219,7 +208,7 @@ const WorkoutsScreen = () => {
   if (isLoading) {
     return (
       <View style={[styles.centerContainer, { backgroundColor: theme.background.primary }]}>
-        <ActivityIndicator size="large" color={colors.primary[500]} />
+        <ActivityIndicator size="large" color={theme.interactive.text} />
       </View>
     );
   }
@@ -269,7 +258,7 @@ const WorkoutsScreen = () => {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor={colors.primary[500]}
+            tintColor={theme.interactive.text}
           />
         }
       />

@@ -17,19 +17,12 @@ import type { Exercise } from '../../types/api';
 import { showAlert } from '../../utils/alert';
 import { useTheme } from '../../theme';
 import { colors, spacing, borderRadius } from '../../tokens';
-import { Text } from '../../components/ui';
+import { DifficultyLabel, Text } from '../../components/ui';
 import { MagnifyingGlassIcon, PlusIcon, HeartIcon, FunnelIcon } from 'react-native-heroicons/outline';
 import { HeartIcon as HeartIconSolid } from 'react-native-heroicons/solid';
-import { DIFFICULTY_COLORS, DifficultyLevel } from '../../hooks/useWorkoutBuilder';
 import { FilterModal, ExerciseFilters, FilterChip } from '../../components/exercises';
 
 type NavigationProp = NativeStackNavigationProp<ExercisesStackParamList, 'ExercisesList'>;
-
-// Helper to get difficulty color
-const getDifficultyColor = (level?: string): string => {
-  const normalizedLevel = (level?.toLowerCase() || 'intermediate') as DifficultyLevel;
-  return DIFFICULTY_COLORS[normalizedLevel] || DIFFICULTY_COLORS.intermediate;
-};
 
 // Helper to capitalize
 const capitalize = (s?: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
@@ -257,19 +250,12 @@ const ExercisesListScreen = () => {
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
               {isFavorite ? (
-                <HeartIconSolid size={20} color={colors.primary[500]} />
+                <HeartIconSolid size={20} color={theme.interactive.text} />
               ) : (
                 <HeartIcon size={20} color={theme.text.tertiary} />
               )}
             </TouchableOpacity>
-            <View
-              style={[
-                styles.difficultyBadge,
-                { backgroundColor: getDifficultyColor(item.difficulty) },
-              ]}
-            >
-              <Text style={styles.difficultyText}>{capitalize(item.difficulty)}</Text>
-            </View>
+            <DifficultyLabel level={item.difficulty} />
           </View>
         </View>
 
@@ -295,7 +281,7 @@ const ExercisesListScreen = () => {
           {!isVerified && (
             <>
               <Text style={[styles.tagDot, { color: theme.text.tertiary }]}>•</Text>
-              <Text style={[styles.customTag, { color: colors.primary[500] }]}>Custom</Text>
+              <Text style={[styles.customTag, { color: theme.interactive.text }]}>Custom</Text>
             </>
           )}
         </View>
@@ -322,7 +308,7 @@ const ExercisesListScreen = () => {
   if (isLoading) {
     return (
       <View style={[styles.centerContainer, { backgroundColor: theme.background.primary }]}>
-        <ActivityIndicator size="large" color={colors.primary[500]} />
+        <ActivityIndicator size="large" color={theme.interactive.text} />
       </View>
     );
   }
@@ -354,7 +340,7 @@ const ExercisesListScreen = () => {
           style={[
             styles.filterButton,
             {
-              borderColor: getActiveFilterCount() > 0 ? colors.primary[500] : theme.border.medium,
+              borderColor: getActiveFilterCount() > 0 ? theme.interactive.text : theme.border.medium,
               backgroundColor: theme.background.elevated,
             },
           ]}
@@ -364,7 +350,7 @@ const ExercisesListScreen = () => {
         >
           <FunnelIcon
             size={20}
-            color={getActiveFilterCount() > 0 ? colors.primary[500] : theme.text.secondary}
+            color={getActiveFilterCount() > 0 ? theme.interactive.text : theme.text.secondary}
           />
           {getActiveFilterCount() > 0 && (
             <View style={styles.filterBadge}>
@@ -419,7 +405,7 @@ const ExercisesListScreen = () => {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor={colors.primary[500]}
+            tintColor={theme.interactive.text}
           />
         }
         ListEmptyComponent={
@@ -430,7 +416,7 @@ const ExercisesListScreen = () => {
                   Could Not Load Exercises
                 </Text>
                 <TouchableOpacity onPress={onRefresh} accessibilityRole="button">
-                  <Text style={{ color: colors.primary[500] }}>Try Again</Text>
+                  <Text style={{ color: theme.interactive.text }}>Try Again</Text>
                 </TouchableOpacity>
               </>
             ) : showFavoritesOnly ? (
@@ -583,16 +569,6 @@ const styles = StyleSheet.create({
   },
   heartButton: {
     padding: 2,
-  },
-  difficultyBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 4,
-  },
-  difficultyText: {
-    color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '700',
   },
   cardDescription: {
     fontSize: 14,

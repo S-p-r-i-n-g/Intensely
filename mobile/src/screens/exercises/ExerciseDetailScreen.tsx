@@ -18,22 +18,15 @@ import type { Exercise } from '../../types/api';
 import { showAlert } from '../../utils/alert';
 import { useTheme } from '../../theme';
 import { colors, spacing, borderRadius } from '../../tokens';
-import { Text } from '../../components/ui';
+import { DifficultyLabel, Text } from '../../components/ui';
 import { HeartIcon, PlayCircleIcon, PencilSquareIcon, TrashIcon, CheckBadgeIcon } from 'react-native-heroicons/outline';
 import { HeartIcon as HeartIconSolid } from 'react-native-heroicons/solid';
-import { DIFFICULTY_COLORS, DifficultyLevel } from '../../hooks/useWorkoutBuilder';
 import { useAuthStore } from '../../stores/authStore';
 import { isAdmin } from '../../config/env';
 import { ExerciseAnimation } from '../../components/ExerciseAnimation';
 
 type NavigationProp = NativeStackNavigationProp<ExercisesStackParamList, 'ExerciseDetail'>;
 type RoutePropType = RouteProp<ExercisesStackParamList, 'ExerciseDetail'>;
-
-// Helper to get difficulty color
-const getDifficultyColor = (level?: string): string => {
-  const normalizedLevel = (level?.toLowerCase() || 'intermediate') as DifficultyLevel;
-  return DIFFICULTY_COLORS[normalizedLevel] || DIFFICULTY_COLORS.intermediate;
-};
 
 // Helper to capitalize
 const capitalize = (s?: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
@@ -178,7 +171,7 @@ const ExerciseDetailScreen = () => {
   if (isLoading || !exercise) {
     return (
       <View style={[styles.centerContainer, { backgroundColor: theme.background.primary }]}>
-        <ActivityIndicator size="large" color={colors.primary[500]} />
+        <ActivityIndicator size="large" color={theme.interactive.text} />
       </View>
     );
   }
@@ -215,7 +208,7 @@ const ExerciseDetailScreen = () => {
               {/* Verify Button - Admin only, for unverified exercises */}
               {isUserAdmin && !exerciseIsVerified && (
                 <TouchableOpacity onPress={handleVerify} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="Verify exercise">
-                  <CheckBadgeIcon size={24} color={colors.success[500]} />
+                  <CheckBadgeIcon size={24} color={theme.status.success} />
                 </TouchableOpacity>
               )}
 
@@ -226,7 +219,7 @@ const ExerciseDetailScreen = () => {
                     <PencilSquareIcon size={24} color={theme.text.secondary} />
                   </TouchableOpacity>
                   <TouchableOpacity onPress={handleDelete} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="Delete exercise">
-                    <TrashIcon size={24} color={colors.error[500]} />
+                    <TrashIcon size={24} color={theme.status.danger} />
                   </TouchableOpacity>
                 </>
               )}
@@ -240,7 +233,7 @@ const ExerciseDetailScreen = () => {
                 accessibilityLabel={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
               >
                 {isFavorite ? (
-                  <HeartIconSolid size={28} color={colors.primary[500]} />
+                  <HeartIconSolid size={28} color={theme.interactive.text} />
                 ) : (
                   <HeartIcon size={28} color={theme.text.tertiary} />
                 )}
@@ -250,14 +243,7 @@ const ExerciseDetailScreen = () => {
 
           {/* Badges Row */}
           <View style={styles.badgesRow}>
-            <View
-              style={[
-                styles.difficultyBadge,
-                { backgroundColor: getDifficultyColor(exercise.difficulty) },
-              ]}
-            >
-              <Text style={styles.badgeText}>{capitalize(exercise.difficulty)}</Text>
-            </View>
+            <DifficultyLabel level={exercise.difficulty} />
             <View style={[styles.categoryBadge, { backgroundColor: theme.background.tertiary }]}>
               <Text style={[styles.categoryBadgeText, { color: theme.text.secondary }]}>
                 {formatCategory(exercise.primaryCategory || 'full_body')}
@@ -265,7 +251,7 @@ const ExerciseDetailScreen = () => {
             </View>
             {!exerciseIsVerified && (
               <View style={[styles.customBadge, { backgroundColor: colors.primary[50] }]}>
-                <Text style={[styles.customBadgeText, { color: colors.primary[500] }]}>Custom</Text>
+                <Text style={[styles.customBadgeText, { color: colors.primary[600] }]}>Custom</Text>
               </View>
             )}
           </View>
@@ -298,8 +284,8 @@ const ExerciseDetailScreen = () => {
           style={[styles.videoButton, { backgroundColor: theme.background.elevated }]}
           onPress={openVideo}
         >
-          <PlayCircleIcon size={24} color={colors.primary[500]} />
-          <Text style={[styles.videoButtonText, { color: colors.primary[500] }]}>
+          <PlayCircleIcon size={24} color={theme.interactive.text} />
+          <Text style={[styles.videoButtonText, { color: theme.interactive.text }]}>
             Watch Tutorial Video
           </Text>
         </TouchableOpacity>
@@ -352,7 +338,7 @@ const ExerciseDetailScreen = () => {
           <Text style={[styles.sectionTitle, { color: theme.text.primary }]}>Tips</Text>
           {tips.map((tip, idx) => (
             <View key={idx} style={styles.tipItem}>
-              <Text style={[styles.tipBullet, { color: colors.success[500] }]}>•</Text>
+              <Text style={[styles.tipBullet, { color: theme.status.success }]}>•</Text>
               <Text style={[styles.tipText, { color: theme.text.secondary }]}>{tip}</Text>
             </View>
           ))}
@@ -365,7 +351,7 @@ const ExerciseDetailScreen = () => {
           <Text style={[styles.sectionTitle, { color: theme.text.primary }]}>Common Mistakes</Text>
           {commonMistakes.map((mistake, idx) => (
             <View key={idx} style={styles.mistakeItem}>
-              <Text style={[styles.mistakeBullet, { color: colors.error[500] }]}>•</Text>
+              <Text style={[styles.mistakeBullet, { color: theme.status.danger }]}>•</Text>
               <Text style={[styles.mistakeText, { color: theme.text.secondary }]}>{mistake}</Text>
             </View>
           ))}

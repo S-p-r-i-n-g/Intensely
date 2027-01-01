@@ -14,8 +14,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { ChevronDownIcon } from 'react-native-heroicons/outline';
 import { Text } from '../ui/Text';
-import { Card } from '../ui/Card';
-import { colors, spacing, borderRadius } from '../../tokens';
+import { spacing, borderRadius } from '../../tokens';
 import { useTheme } from '../../theme';
 
 interface SettingsAccordionProps {
@@ -58,12 +57,12 @@ export const SettingsAccordion: React.FC<SettingsAccordionProps> = ({
   }));
 
   return (
-    <Card variant="filled" padding="small" style={styles.card}>
+    <View style={[styles.card, { backgroundColor: theme.background.elevated, borderColor: theme.border.medium }]}>
       <TouchableOpacity
         onPress={onToggle}
         accessibilityRole="button"
         accessibilityState={{ expanded: isOpen }}
-        style={[styles.header, { backgroundColor: theme.background.elevated }]}
+        style={styles.header}
         activeOpacity={0.7}
       >
         <View style={styles.headerContent}>
@@ -79,13 +78,13 @@ export const SettingsAccordion: React.FC<SettingsAccordionProps> = ({
           )}
         </View>
         <Animated.View style={arrowStyle}>
-          <ChevronDownIcon size={20} color={colors.primary[500]} />
+          <ChevronDownIcon size={20} color={theme.interactive.text} />
         </Animated.View>
       </TouchableOpacity>
 
       <Animated.View style={[styles.body, bodyStyle]}>
         <View
-          style={[styles.bodyContent, { backgroundColor: theme.background.secondary }]}
+          style={styles.bodyContent}
           onLayout={(event) => {
             contentHeight.value = event.nativeEvent.layout.height;
           }}
@@ -93,21 +92,21 @@ export const SettingsAccordion: React.FC<SettingsAccordionProps> = ({
           {children}
         </View>
       </Animated.View>
-    </Card>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   card: {
     overflow: 'hidden',
-    marginBottom: spacing[4],
+    borderRadius: borderRadius.lg,
+    borderWidth: 1,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: spacing[4],
-    borderRadius: borderRadius.md,
   },
   headerContent: {
     flex: 1,

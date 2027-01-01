@@ -15,18 +15,9 @@ import { WorkoutsStackParamList } from '../../navigation/types';
 import { workoutsApi } from '../../api';
 import type { Workout } from '../../types/api';
 import { showAlert } from '../../utils/alert';
+import { DifficultyLabel } from '../../components/ui';
 import { useTheme } from '../../theme';
 import { colors, spacing, borderRadius } from '../../tokens';
-import { DIFFICULTY_COLORS, DifficultyLevel } from '../../hooks/useWorkoutBuilder';
-
-// Helper to get difficulty color (matches design.md v1.3)
-const getDifficultyColor = (level?: string): string => {
-  const normalizedLevel = (level?.toLowerCase() || 'intermediate') as DifficultyLevel;
-  return DIFFICULTY_COLORS[normalizedLevel] || DIFFICULTY_COLORS.intermediate;
-};
-
-// Helper to capitalize first letter
-const capitalize = (s?: string) => s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
 
 type NavigationProp = NativeStackNavigationProp<WorkoutsStackParamList, 'WorkoutPreview'>;
 type RoutePropType = RouteProp<WorkoutsStackParamList, 'WorkoutPreview'>;
@@ -101,7 +92,7 @@ const WorkoutPreviewScreen = () => {
   if (isLoading || !workout) {
     return (
       <View style={[styles.centerContainer, { backgroundColor: theme.background.primary }]}>
-        <ActivityIndicator size="large" color={colors.primary[500]} />
+        <ActivityIndicator size="large" color={theme.interactive.text} />
       </View>
     );
   }
@@ -122,28 +113,28 @@ const WorkoutPreviewScreen = () => {
             <Text style={[styles.actionButtonText, { color: theme.text.primary }]}>Edit</Text>
           </TouchableOpacity>
           <TouchableOpacity
-            style={[styles.actionButton, styles.deleteButton]}
+            style={[styles.actionButton, { backgroundColor: theme.status.dangerBackground }]}
             onPress={handleDeletePress}
           >
-            <Text style={[styles.actionButtonText, styles.deleteButtonText]}>Delete</Text>
+            <Text style={[styles.actionButtonText, { color: theme.status.danger }]}>Delete</Text>
           </TouchableOpacity>
         </View>
 
       <View style={styles.statsContainer}>
         <View style={[styles.statBox, { backgroundColor: theme.background.secondary }]}>
-          <Text style={styles.statValue}>{workout.totalCircuits}</Text>
+          <Text style={[styles.statValue, { color: theme.interactive.text }]}>{workout.totalCircuits}</Text>
           <Text style={[styles.statLabel, { color: theme.text.secondary }]}>Circuits</Text>
         </View>
         <View style={[styles.statBox, { backgroundColor: theme.background.secondary }]}>
-          <Text style={styles.statValue}>{workout.setsPerCircuit}</Text>
+          <Text style={[styles.statValue, { color: theme.interactive.text }]}>{workout.setsPerCircuit}</Text>
           <Text style={[styles.statLabel, { color: theme.text.secondary }]}>Sets</Text>
         </View>
         <View style={[styles.statBox, { backgroundColor: theme.background.secondary }]}>
-          <Text style={styles.statValue}>{workout.intervalSeconds}s</Text>
+          <Text style={[styles.statValue, { color: theme.interactive.text }]}>{workout.intervalSeconds}s</Text>
           <Text style={[styles.statLabel, { color: theme.text.secondary }]}>Work</Text>
         </View>
         <View style={[styles.statBox, { backgroundColor: theme.background.secondary }]}>
-          <Text style={styles.statValue}>{workout.restSeconds}s</Text>
+          <Text style={[styles.statValue, { color: theme.interactive.text }]}>{workout.restSeconds}s</Text>
           <Text style={[styles.statLabel, { color: theme.text.secondary }]}>Rest</Text>
         </View>
       </View>
@@ -164,9 +155,9 @@ const WorkoutPreviewScreen = () => {
           </View>
         )}
         <View style={[styles.metricCard, { backgroundColor: theme.background.secondary }]}>
-          <Text style={[styles.metricValue, { color: getDifficultyColor(workout.difficultyLevel) }]}>
-            {capitalize(workout.difficultyLevel)}
-          </Text>
+          <View style={styles.difficultyValue}>
+            <DifficultyLabel level={workout.difficultyLevel} size="large" />
+          </View>
           <Text style={[styles.metricLabel, { color: theme.text.secondary }]}>Difficulty</Text>
         </View>
       </View>
@@ -276,15 +267,9 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.sm,
     alignItems: 'center',
   },
-  deleteButton: {
-    backgroundColor: colors.error[50],
-  },
   actionButtonText: {
     fontSize: 16,
     fontWeight: '600',
-  },
-  deleteButtonText: {
-    color: colors.error[500],
   },
   statsContainer: {
     flexDirection: 'row',
@@ -301,7 +286,6 @@ const styles = StyleSheet.create({
   statValue: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: colors.primary[500],
     marginBottom: 4,
   },
   statLabel: {
@@ -322,6 +306,9 @@ const styles = StyleSheet.create({
   metricValue: {
     fontSize: 18,
     fontWeight: '600',
+    marginBottom: 4,
+  },
+  difficultyValue: {
     marginBottom: 4,
   },
   metricLabel: {

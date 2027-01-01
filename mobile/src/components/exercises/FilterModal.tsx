@@ -5,12 +5,11 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
-  Switch,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { XMarkIcon } from 'react-native-heroicons/outline';
 import { useTheme } from '../../theme';
-import { Text, Accordion, MultiPillSelector, PillOption } from '../ui';
+import { Text, Accordion, MultiPillSelector, PillOption, Toggle } from '../ui';
 import { spacing, borderRadius, colors } from '../../tokens';
 
 // Filter interface matching API parameters
@@ -332,46 +331,46 @@ export const FilterModal: React.FC<FilterModalProps> = ({
           >
             <View style={styles.toggleRow}>
               <Text style={[styles.toggleLabel, { color: theme.text.primary }]}>Cardio Intensive</Text>
-              <Switch
+              <Toggle
+                accessibilityLabel="Cardio Intensive"
                 value={localFilters.cardioIntensive || false}
                 onValueChange={(value) => updateFilter('cardioIntensive', value || undefined)}
-                trackColor={{ false: '#CBD5E1', true: colors.primary[500] }}
               />
             </View>
 
             <View style={styles.toggleRow}>
               <Text style={[styles.toggleLabel, { color: theme.text.primary }]}>Strength Focus</Text>
-              <Switch
+              <Toggle
+                accessibilityLabel="Strength Focus"
                 value={localFilters.strengthFocus || false}
                 onValueChange={(value) => updateFilter('strengthFocus', value || undefined)}
-                trackColor={{ false: '#CBD5E1', true: colors.primary[500] }}
               />
             </View>
 
             <View style={styles.toggleRow}>
               <Text style={[styles.toggleLabel, { color: theme.text.primary }]}>Mobility Focus</Text>
-              <Switch
+              <Toggle
+                accessibilityLabel="Mobility Focus"
                 value={localFilters.mobilityFocus || false}
                 onValueChange={(value) => updateFilter('mobilityFocus', value || undefined)}
-                trackColor={{ false: '#CBD5E1', true: colors.primary[500] }}
               />
             </View>
 
             <View style={styles.toggleRow}>
               <Text style={[styles.toggleLabel, { color: theme.text.primary }]}>HICT Suitable</Text>
-              <Switch
+              <Toggle
+                accessibilityLabel="HICT Suitable"
                 value={localFilters.hictSuitable || false}
                 onValueChange={(value) => updateFilter('hictSuitable', value || undefined)}
-                trackColor={{ false: '#CBD5E1', true: colors.primary[500] }}
               />
             </View>
 
             <View style={styles.toggleRow}>
               <Text style={[styles.toggleLabel, { color: theme.text.primary }]}>Minimal Transition</Text>
-              <Switch
+              <Toggle
+                accessibilityLabel="Minimal Transition"
                 value={localFilters.minimalTransition || false}
                 onValueChange={(value) => updateFilter('minimalTransition', value || undefined)}
-                trackColor={{ false: '#CBD5E1', true: colors.primary[500] }}
               />
             </View>
           </Accordion>
@@ -407,28 +406,28 @@ export const FilterModal: React.FC<FilterModalProps> = ({
 
             <View style={styles.toggleRow}>
               <Text style={[styles.toggleLabel, { color: theme.text.primary }]}>Small Space</Text>
-              <Switch
+              <Toggle
+                accessibilityLabel="Small Space"
                 value={localFilters.smallSpace || false}
                 onValueChange={(value) => updateFilter('smallSpace', value || undefined)}
-                trackColor={{ false: '#CBD5E1', true: colors.primary[500] }}
               />
             </View>
 
             <View style={styles.toggleRow}>
               <Text style={[styles.toggleLabel, { color: theme.text.primary }]}>Quiet</Text>
-              <Switch
+              <Toggle
+                accessibilityLabel="Quiet"
                 value={localFilters.quiet || false}
                 onValueChange={(value) => updateFilter('quiet', value || undefined)}
-                trackColor={{ false: '#CBD5E1', true: colors.primary[500] }}
               />
             </View>
 
             <View style={styles.toggleRow}>
               <Text style={[styles.toggleLabel, { color: theme.text.primary }]}>Verified Only</Text>
-              <Switch
+              <Toggle
+                accessibilityLabel="Verified Only"
                 value={localFilters.isVerified || false}
                 onValueChange={(value) => updateFilter('isVerified', value || undefined)}
-                trackColor={{ false: '#CBD5E1', true: colors.primary[500] }}
               />
             </View>
           </Accordion>

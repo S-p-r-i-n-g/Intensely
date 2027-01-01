@@ -64,21 +64,21 @@ const ProfileMainScreen = () => {
         <ActionButton
           title="Edit Profile"
           variant="secondary"
-          icon={<UserIcon size={24} color="#000000" />}
+          icon={UserIcon}
           onPress={() => navigation.navigate('EditProfile')}
         />
 
         <ActionButton
           title="Workout Preferences"
           variant="secondary"
-          icon={<Cog6ToothIcon size={24} color="#000000" />}
+          icon={Cog6ToothIcon}
           onPress={() => navigation.navigate('Preferences')}
         />
 
         <ActionButton
           title="Sign Out"
           variant="secondary"
-          icon={<ArrowRightOnRectangleIcon size={24} color="#000000" />}
+          icon={ArrowRightOnRectangleIcon}
           onPress={handleSignOut}
         />
       </View>

@@ -8,7 +8,7 @@ import React from 'react';
 import { View, TouchableOpacity, StyleSheet } from 'react-native';
 import { MinusIcon, PlusIcon } from 'react-native-heroicons/outline';
 import { Text } from './Text';
-import { colors, spacing, borderRadius } from '../../tokens';
+import { spacing } from '../../tokens';
 import { useTheme } from '../../theme';
 
 interface StepperProps {
@@ -19,6 +19,8 @@ interface StepperProps {
   max?: number;
   label?: string;
   size?: 'small' | 'medium' | 'large';
+  /** Puts the label and the controls on one row */
+  inline?: boolean;
 }
 
 export const Stepper: React.FC<StepperProps> = ({
@@ -29,19 +31,20 @@ export const Stepper: React.FC<StepperProps> = ({
   max = 10,
   label,
   size = 'medium',
+  inline = false,
 }) => {
   const { theme } = useTheme();
   const canDecrease = value > min;
   const canIncrease = value < max;
 
   const iconSize = size === 'small' ? 18 : size === 'large' ? 28 : 24;
-  const buttonSize = size === 'small' ? 36 : size === 'large' ? 56 : 48;
+  const buttonSize = size === 'small' ? 44 : size === 'large' ? 56 : 48;
   const valueFontSize = size === 'small' ? 20 : size === 'large' ? 36 : 28;
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, inline && styles.containerInline]}>
       {label && (
-        <Text variant="bodyLarge" style={[styles.label, { color: theme.text.primary }]}>
+        <Text variant="bodyLarge" style={[styles.label, inline && styles.labelInline, { color: theme.text.primary }]}>
           {label}
         </Text>
       )}
@@ -54,7 +57,7 @@ export const Stepper: React.FC<StepperProps> = ({
           style={[
             styles.button,
             {
-              backgroundColor: theme.background.elevated,
+              backgroundColor: theme.background.tertiary,
               width: buttonSize,
               height: buttonSize,
               borderRadius: buttonSize / 2,
@@ -65,7 +68,7 @@ export const Stepper: React.FC<StepperProps> = ({
         >
           <MinusIcon
             size={iconSize}
-            color={canDecrease ? colors.primary[500] : colors.secondary[400]}
+            color={canDecrease ? theme.interactive.text : theme.text.tertiary}
           />
         </TouchableOpacity>
 
@@ -89,7 +92,7 @@ export const Stepper: React.FC<StepperProps> = ({
           style={[
             styles.button,
             {
-              backgroundColor: theme.background.elevated,
+              backgroundColor: theme.background.tertiary,
               width: buttonSize,
               height: buttonSize,
               borderRadius: buttonSize / 2,
@@ -100,7 +103,7 @@ export const Stepper: React.FC<StepperProps> = ({
         >
           <PlusIcon
             size={iconSize}
-            color={canIncrease ? colors.primary[500] : colors.secondary[400]}
+            color={canIncrease ? theme.interactive.text : theme.text.tertiary}
           />
         </TouchableOpacity>
       </View>
@@ -112,15 +115,23 @@ const styles = StyleSheet.create({
   container: {
     marginBottom: spacing[4],
   },
+  containerInline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
   label: {
     fontWeight: '600',
     marginBottom: spacing[3],
+  },
+  labelInline: {
+    marginBottom: 0,
   },
   stepperContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing[5],
+    gap: spacing[3],
   },
   button: {
     alignItems: 'center',
@@ -130,7 +141,7 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   valueContainer: {
-    minWidth: 60,
+    minWidth: 48,
     alignItems: 'center',
   },
   value: {
