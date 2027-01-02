@@ -14,6 +14,7 @@ import { useAuthStore } from '../../stores';
 import { Button, Text, Input } from '../../components/ui';
 import { useTheme } from '../../theme';
 import { spacing, colors } from '../../tokens';
+import { getErrorCode } from '../../utils/errors';
 
 type NavigationProp = NativeStackNavigationProp<AuthStackParamList, 'Login'>;
 
@@ -42,11 +43,15 @@ const LoginScreen = () => {
     try {
       await signIn(email, password);
       // Navigation handled automatically by RootNavigator
-    } catch {
-      // Show secure error message that doesn't reveal too much information
+    } catch (error) {
+      // Supabase only says an email is unconfirmed when the password is right, so
+      // neither message reveals who has an account
       setErrors(prev => ({
         ...prev,
-        auth: 'Invalid email or password. Please try again.'
+        auth:
+          getErrorCode(error) === 'email_not_confirmed'
+            ? 'Confirm your email first. Open the link we sent you, or sign up again to get a new one.'
+            : 'Invalid email or password. Please try again.',
       }));
     }
   };

@@ -93,6 +93,9 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     persistSession: true,
     detectSessionInUrl: shouldDetectSessionInUrl(),
     flowType: 'pkce',
+    // Ties each email link to the request that sent it. Otherwise a later sign-up
+    // or reset request, even a refused one, breaks the link already in the inbox.
+    experimental: { appendPkceFlowIdToRedirects: true },
     storageKey: `sb-${new URL(SUPABASE_URL).hostname.split('.')[0]}-auth-token`,
     // On web, pass a no-op lock function to bypass the Navigator LockManager.
     // Setting lock: false is falsy and Supabase JS ignores it, falling through

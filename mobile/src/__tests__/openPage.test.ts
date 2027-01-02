@@ -19,15 +19,17 @@ it('passes the code on to the app', () => {
   expect(confirmed.text).toContain('Your email is confirmed');
   expect(confirmed.link).toBe('intensely://confirmed?code=abc-1');
 
-  const reset = openPage('/open/reset-password?code=abc%262');
+  const reset = openPage('/open/reset-password?sb_flow_id=0f&code=abc%262');
   expect(reset.text).toContain('Choose a new password');
-  expect(reset.link).toBe('intensely://reset-password?code=abc%262');
+  expect(reset.link).toBe('intensely://reset-password?code=abc%262&sb_flow_id=0f');
 });
 
-it('explains an expired link and offers no button', () => {
-  for (const address of ['/open/confirmed?error_code=otp_expired', '/open/reset-password#error_code=otp_expired']) {
-    const { text, link } = openPage(address);
-    expect(text).toContain("This link didn't work");
-    expect(link).toBeNull();
-  }
+it('sends people with a used or expired link to the app to log in or ask again', () => {
+  const confirmed = openPage('/open/confirmed?error_code=otp_expired');
+  expect(confirmed.text).toContain('Your email is probably confirmed');
+  expect(confirmed.link).toBe('intensely://');
+
+  const reset = openPage('/open/reset-password#error_code=otp_expired');
+  expect(reset.text).toContain('Forgot Password?');
+  expect(reset.link).toBe('intensely://');
 });
