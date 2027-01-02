@@ -57,6 +57,8 @@ module.exports = {
       }],
     ],
     extra: {
+      // Links the app to its project on Expo's build servers. Not a secret.
+      eas: { projectId: "39c9519b-1aa9-49c1-881d-8142bf503856" },
       // These will be available via expo-constants
       EXPO_PUBLIC_SUPABASE_URL: process.env.EXPO_PUBLIC_SUPABASE_URL,
       EXPO_PUBLIC_SUPABASE_ANON_KEY: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,

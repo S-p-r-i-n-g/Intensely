@@ -26,13 +26,12 @@ free Expo account.
 ```bash
 cd mobile
 npx eas-cli@latest login
-npx eas-cli@latest init                                         # first time only: links the project to Expo
 npx eas-cli@latest build --platform ios --profile production --auto-submit
 ```
 
 The build lands in TestFlight. Test it there, then submit it for review in App Store Connect.
 
-- `eas init` prints a project ID. Put it in `app.config.js` as `extra.eas.projectId`.
+- The project ID in `app.config.js` links the app to its project on expo.dev.
 - `eas.json` holds the Supabase address and public key, because Expo's servers don't get your `.env`.
 - For a new release, raise `version` in `app.config.js`. The build number goes up by itself.
 - The privacy and support pages in `public/` are linked from the app and the store listing. Keep them true
