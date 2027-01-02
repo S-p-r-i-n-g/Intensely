@@ -17,6 +17,7 @@ run `npx expo start --tunnel` instead (it needs a free Expo account: `npx expo l
 
 - The app uses the live database. Workouts you create or finish on the phone are real.
 - Links in confirmation and password reset emails open `/open/...` on the website, whose button opens the app (`intensely://`). That needs a real build, not Expo Go.
+- The email templates in Supabase link to `{{ .SiteURL }}/open/confirmed?token_hash={{ .TokenHash }}` and `{{ .SiteURL }}/open/reset-password?token_hash={{ .TokenHash }}`, not to `{{ .ConfirmationURL }}`: mail scanners open that one and use it up.
 
 ## Release on the App Store
 

@@ -16,6 +16,7 @@ export type Row = Record<string, unknown>;
 export const SUPABASE_URL = 'http://supabase.test';
 export const TEST_USER = { id: 'user-1', email: 'sam@example.com', password: 'old-password' };
 export const RESET_CODE = 'reset-code';
+export const TOKEN_HASH = 'pkce_token-hash';
 
 interface FakeRequest {
   method: string;
@@ -165,6 +166,10 @@ class FakeSupabase {
       case 'POST /signup':
         // As Supabase answers when the address already has a confirmed account
         return respond(200, { ...this.user(), email: data.email, identities: [] });
+      case 'POST /verify':
+        return data.token_hash === TOKEN_HASH
+          ? respond(200, this.session())
+          : respond(403, { error_code: 'otp_expired', message: 'Email link is invalid or has expired' });
       case 'POST /recover':
         return respond(200, {});
       case 'PUT /user':

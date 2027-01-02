@@ -5,7 +5,7 @@ import { authLinkError, EMAIL_CONFIRMATION_URL, openedFromAuthLink, supabase } f
 import { showAlert } from '../utils/alert';
 import { photosApi, usersApi } from '../api';
 import { User as ApiUser } from '../types/api';
-import { User, Session, Subscription } from '@supabase/supabase-js';
+import { AuthError, isAuthRetryableFetchError, User, Session, Subscription } from '@supabase/supabase-js';
 
 /**
  * Authentication Store
@@ -23,6 +23,8 @@ interface AuthState {
   isRecoveringPassword: boolean;
   // An email link was opened but did not sign the user in
   authLinkFailed: boolean;
+  // Signing in from an email link, which can take a few seconds
+  isOpeningLink: boolean;
 
   // Actions
   initialize: () => Promise<void>;
@@ -53,39 +55,66 @@ const setPendingRecovery = (userId: string | null): void => {
 };
 
 /**
- * iOS and Android: sign in from email links such as
- * intensely://reset-password?code=... On web, Supabase reads the URL itself.
+ * Signs in from an email link: intensely://reset-password?token_hash=...&type=recovery
+ * in the app, or the same parameters on the website. Both come from the button on
+ * mobile/public/open.html. The token is only used here, after that tap, because
+ * mail scanners open the link in the email and would use it up.
+ *
+ * Links with ?code= come from emails sent with Supabase's own confirmation address.
+ * On web, Supabase reads those itself.
  */
+const openAuthLink = async (url: string): Promise<void> => {
+  const param = (name: string): string | undefined => {
+    const value = new RegExp(`[?&]${name}=([^&#]+)`).exec(url)?.[1];
+    return value && decodeURIComponent(value);
+  };
+  const tokenHash = param('token_hash');
+  const code = Platform.OS === 'web' ? undefined : param('code');
+  const isReset = param('type') === 'recovery' || /reset-password/.test(url);
+  if (!tokenHash && !code && !(Platform.OS !== 'web' && /[?&#]error_code=/.test(url))) return;
+
+  // Success signs in and fires PASSWORD_RECOVERY or SIGNED_IN
+  let error: AuthError | null = null;
+  useAuthStore.setState({ isOpeningLink: true });
+  try {
+    if (tokenHash) {
+      ({ error } = await supabase.auth.verifyOtp({
+        token_hash: tokenHash,
+        type: isReset ? 'recovery' : 'email',
+      }));
+    } else if (code) {
+      const flowId = param('sb_flow_id');
+      ({ error } = await supabase.auth.exchangeCodeForSession(code, flowId ? { flowId } : undefined));
+    }
+  } finally {
+    useAuthStore.setState({ isOpeningLink: false });
+  }
+  if (!error && (tokenHash || code)) return;
+
+  if (error && isAuthRetryableFetchError(error)) {
+    showAlert('Could Not Connect', 'Check your connection, then open the link in the email again.');
+    return;
+  }
+  useAuthStore.setState({ authLinkFailed: true });
+  // The message on the Login screen can't be seen from any other screen
+  showAlert(
+    'Link Not Valid',
+    isReset
+      ? 'This link has expired or was already used. Choose "Forgot Password?" to get a new one.'
+      : 'This link has expired or was already used. If you confirmed your email before, log in with your email and password.'
+  );
+};
+
 let isListeningForAuthLinks = false;
 const listenForAuthLinks = async (): Promise<void> => {
   if (isListeningForAuthLinks) return;
   isListeningForAuthLinks = true;
 
-  const handleUrl = async (url: string | null | undefined) => {
-    if (!url) return;
-    const code = /[?&]code=([^&#]+)/.exec(url)?.[1];
-    const flowId = /[?&]sb_flow_id=([^&#]+)/.exec(url)?.[1];
-    if (!code && !/[?&#]error_code=/.test(url)) return;
-
-    // A successful exchange signs in and fires PASSWORD_RECOVERY or SIGNED_IN
-    const failed = code
-      ? !!(await supabase.auth.exchangeCodeForSession(decodeURIComponent(code), flowId ? { flowId } : undefined)).error
-      : true;
-    if (!failed) return;
-    useAuthStore.setState({ authLinkFailed: true });
-    // The message on the Login screen can't be seen from any other screen
-    showAlert(
-      'Link Not Valid',
-      /reset-password/.test(url)
-        ? 'This link has expired or was already used. Choose "Forgot Password?" to get a new one.'
-        : 'We could not sign you in from that link, but your email is probably confirmed. Log in with your email and password.'
-    );
-  };
-
   Linking.addEventListener('url', ({ url }) => {
-    handleUrl(url).catch((error) => console.error('[AuthStore] Auth link failed:', error));
+    openAuthLink(url).catch((error) => console.error('[AuthStore] Auth link failed:', error));
   });
-  await handleUrl(await Linking.getInitialURL());
+  const url = await Linking.getInitialURL();
+  if (url) await openAuthLink(url);
 };
 
 /** Without a link the app shows the user's initial. */
@@ -107,6 +136,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   authListener: null,
   isRecoveringPassword: false,
   authLinkFailed: false,
+  isOpeningLink: false,
 
   /**
    * Initialize auth state
@@ -193,7 +223,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // Drop the error from the address, so a refresh does not repeat it
       if (authLinkError) window.history.replaceState(null, '', window.location.pathname);
 
-      if (Platform.OS !== 'web') await listenForAuthLinks();
+      if (Platform.OS !== 'web') {
+        await listenForAuthLinks();
+      } else if (/[?&]token_hash=/.test(window.location.search)) {
+        const url = window.location.href;
+        // The token works once, so a refresh must not send it again
+        window.history.replaceState(null, '', window.location.pathname);
+        await openAuthLink(url);
+      }
     } catch (error) {
       console.error('Failed to initialize auth:', error);
     } finally {

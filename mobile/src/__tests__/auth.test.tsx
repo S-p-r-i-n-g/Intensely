@@ -1,6 +1,6 @@
 import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { fakeSupabase, RESET_CODE, TEST_USER } from '../../jest/fakeSupabase';
+import { fakeSupabase, RESET_CODE, TEST_USER, TOKEN_HASH } from '../../jest/fakeSupabase';
 
 /** Loads a fresh copy of the app's code, as opening or refreshing the page does. */
 const openApp = async () => {
@@ -98,5 +98,20 @@ describe('password reset', () => {
     window.history.replaceState(null, '', '/?error_code=otp_expired');
     const { useAuthStore } = await openApp();
     expect(useAuthStore.getState()).toMatchObject({ user: null, authLinkFailed: true });
+  });
+});
+
+describe('email links opened on the website', () => {
+  it('confirms the email and signs in, without the token staying in the address', async () => {
+    window.history.replaceState(null, '', `/?token_hash=${TOKEN_HASH}&type=email`);
+    const { useAuthStore } = await openApp();
+    expect(useAuthStore.getState()).toMatchObject({ user: { id: TEST_USER.id }, isRecoveringPassword: false });
+    expect(window.location.search).toBe('');
+  });
+
+  it('asks for a new password', async () => {
+    window.history.replaceState(null, '', `/?token_hash=${TOKEN_HASH}&type=recovery`);
+    const { useAuthStore } = await openApp();
+    expect(useAuthStore.getState().isRecoveringPassword).toBe(true);
   });
 });
