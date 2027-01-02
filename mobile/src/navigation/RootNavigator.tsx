@@ -14,7 +14,7 @@ import { colors } from '../tokens';
 const Stack = createStackNavigator<RootStackParamList>();
 
 export const RootNavigator = () => {
-  const { user, isInitialized, isRecoveringPassword, initialize } = useAuthStore();
+  const { user, isInitialized, isRecoveringPassword, isOpeningLink, initialize } = useAuthStore();
   const { theme } = useTheme();
   const initialized = useRef(false);
 
@@ -35,17 +35,26 @@ export const RootNavigator = () => {
   }
 
   return (
-    <NavigationContainer>
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
-        {user && isRecoveringPassword ? (
-          <Stack.Screen name="ResetPassword" component={ResetPasswordScreen} />
-        ) : user ? (
-          <Stack.Screen name="Main" component={AppNavigator} />
-        ) : (
-          <Stack.Screen name="Auth" component={AuthNavigator} />
-        )}
-      </Stack.Navigator>
-    </NavigationContainer>
+    <>
+      <NavigationContainer>
+        <Stack.Navigator screenOptions={{ headerShown: false }}>
+          {user && isRecoveringPassword ? (
+            <Stack.Screen name="ResetPassword" component={ResetPasswordScreen} />
+          ) : user ? (
+            <Stack.Screen name="Main" component={AppNavigator} />
+          ) : (
+            <Stack.Screen name="Auth" component={AuthNavigator} />
+          )}
+        </Stack.Navigator>
+      </NavigationContainer>
+      {isOpeningLink ? (
+        <View
+          style={[StyleSheet.absoluteFill, styles.loadingContainer, { backgroundColor: theme.background.primary }]}
+        >
+          <ActivityIndicator size="large" color={colors.primary[500]} accessibilityLabel="Signing in" />
+        </View>
+      ) : null}
+    </>
   );
 };
 

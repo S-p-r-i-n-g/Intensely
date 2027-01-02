@@ -33,3 +33,18 @@ it('sends people with a used or expired link to the app to log in or ask again',
   expect(reset.text).toContain('Forgot Password?');
   expect(reset.link).toBe('intensely://');
 });
+
+it('leaves the one-time token for the app or the website to use', () => {
+  const { text, link } = openPage('/open/reset-password?token_hash=pkce_ab1');
+  expect(text).toContain('Choose a new password');
+  expect(document.getElementById('open')?.getAttribute('href')).toBe(
+    'intensely://reset-password?token_hash=pkce_ab1&type=recovery'
+  );
+  expect(document.getElementById('web')?.getAttribute('href')).toBe('/?token_hash=pkce_ab1&type=recovery');
+  expect(link).toBeNull(); // the app only exists on the iPhone
+
+  jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X)');
+  expect(openPage('/open/confirmed?token_hash=pkce_ab1').link).toBe(
+    'intensely://confirmed?token_hash=pkce_ab1&type=email'
+  );
+});

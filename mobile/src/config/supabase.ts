@@ -86,7 +86,26 @@ export const PASSWORD_RESET_URL: string =
 export const EMAIL_CONFIRMATION_URL: string | undefined =
   Platform.OS === 'web' ? undefined : `${WEBSITE_URL}/open/confirmed`;
 
+/**
+ * On iOS, the first POST after the app was idle or in the background can go out on
+ * a connection that no longer exists, and fail without reaching the server:
+ * https://github.com/expo/expo/issues/54911. iOS resends other requests itself.
+ * Resend once what is safe to send twice: sign-in requests and upserts.
+ */
+const fetchWithRetry: typeof fetch = async (input, init) => {
+  try {
+    return await fetch(input, init);
+  } catch (error) {
+    const isSafe =
+      String(input).startsWith(`${SUPABASE_URL}/auth/v1/`) ||
+      !!new Headers(init?.headers).get('prefer')?.includes('merge-duplicates');
+    if (!isSafe || init?.signal?.aborted) throw error;
+    return fetch(input, init);
+  }
+};
+
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  ...(Platform.OS !== 'web' && { global: { fetch: fetchWithRetry } }),
   auth: {
     storage: getStorage(),
     autoRefreshToken: true,
