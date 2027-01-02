@@ -67,6 +67,7 @@ Full-screen guided workout experience:
 - Workout preferences that set the builder's defaults for circuits, sets, intervals, warm up, and cool down
 - Light and dark themes that follow your device setting
 - Sign out with confirmation
+- Delete your account and everything in it
 
 ## Project Structure
 

@@ -6,6 +6,7 @@ import {
   Modal,
   TouchableOpacity,
   Dimensions,
+  Linking,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -13,7 +14,8 @@ import { AppStackParamList } from '../../navigation/types';
 import { useAuthStore } from '../../stores';
 import { useTheme } from '../../theme';
 import { colors, spacing, borderRadius } from '../../tokens';
-import { Avatar, Text } from '../../components/ui';
+import { PRIVACY_POLICY_URL, SUPPORT_URL } from '../../config/env';
+import { Avatar, Button, Text } from '../../components/ui';
 import { ActionButton } from '../../components/home';
 import { UserIcon, Cog6ToothIcon, ArrowRightOnRectangleIcon } from 'react-native-heroicons/outline';
 
@@ -23,9 +25,13 @@ const { width } = Dimensions.get('window');
 
 const ProfileMainScreen = () => {
   const navigation = useNavigation<NavigationProp>();
-  const { profile, signOut, isLoading } = useAuthStore();
+  const { profile, signOut, deleteAccount } = useAuthStore();
   const { theme } = useTheme();
   const [showSignOutModal, setShowSignOutModal] = useState(false);
+
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   const name = [profile?.firstName, profile?.lastName].filter(Boolean).join(' ');
 
@@ -44,6 +50,32 @@ const ProfileMainScreen = () => {
     } catch (error) {
       console.error('[ProfileMainScreen] Sign out error:', error);
     }
+  };
+
+  const openDeleteModal = () => {
+    setDeleteError('');
+    setShowDeleteModal(true);
+  };
+
+  const closeDeleteModal = () => {
+    if (!isDeleting) setShowDeleteModal(false);
+  };
+
+  const confirmDelete = async () => {
+    setDeleteError('');
+    setIsDeleting(true);
+    try {
+      await deleteAccount(); // RootNavigator then shows the login screen
+    } catch (error) {
+      console.error('[ProfileMainScreen] Delete account error:', error);
+      setDeleteError('Your account could not be deleted. Check your connection and try again.');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const openPage = (url: string) => {
+    Linking.openURL(url).catch((error) => console.error('[ProfileMainScreen] Could not open page:', error));
   };
 
   return (
@@ -85,6 +117,51 @@ const ProfileMainScreen = () => {
           onPress={handleSignOut}
         />
       </View>
+
+      <View style={styles.links}>
+        <Button variant="ghost" onPress={() => openPage(SUPPORT_URL)}>
+          Help and Support
+        </Button>
+        <Button variant="ghost" onPress={() => openPage(PRIVACY_POLICY_URL)}>
+          Privacy Policy
+        </Button>
+        <Button variant="ghost" onPress={openDeleteModal} textStyle={{ color: theme.status.danger }}>
+          Delete Account
+        </Button>
+      </View>
+
+      {/* Delete Account Confirmation Modal */}
+      <Modal visible={showDeleteModal} transparent animationType="fade" onRequestClose={closeDeleteModal}>
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, { backgroundColor: theme.background.elevated }]}>
+            <Text variant="h3" style={styles.modalTitle}>
+              Delete your account?
+            </Text>
+            <Text variant="body" color="secondary" style={styles.modalMessage}>
+              This permanently deletes your profile, photo, workouts, history and favorites. It cannot be undone.
+            </Text>
+            {!!deleteError && (
+              <Text variant="body" style={[styles.modalMessage, { color: theme.status.danger }]}>
+                {deleteError}
+              </Text>
+            )}
+            <View style={styles.deleteButtons}>
+              <Button
+                fullWidth
+                onPress={confirmDelete}
+                loading={isDeleting}
+                style={styles.deleteButton}
+                accessibilityLabel="Permanently delete account"
+              >
+                Delete Permanently
+              </Button>
+              <Button variant="secondary" fullWidth onPress={closeDeleteModal} disabled={isDeleting}>
+                Keep Account
+              </Button>
+            </View>
+          </View>
+        </View>
+      </Modal>
 
       {/* Sign Out Confirmation Modal */}
       <Modal
@@ -141,6 +218,17 @@ const styles = StyleSheet.create({
   },
   actionsContainer: {
     marginBottom: spacing[6],
+  },
+  links: {
+    alignItems: 'center',
+    marginBottom: spacing[8],
+  },
+  deleteButtons: {
+    width: '100%',
+    gap: spacing[6],
+  },
+  deleteButton: {
+    backgroundColor: colors.error[500],
   },
   // Modal styles
   modalOverlay: {

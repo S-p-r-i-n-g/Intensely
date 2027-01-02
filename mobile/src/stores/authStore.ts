@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { Linking, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { authLinkError, openedFromAuthLink, supabase } from '../config/supabase';
+import { authLinkError, EMAIL_CONFIRMATION_URL, openedFromAuthLink, supabase } from '../config/supabase';
 import { showAlert } from '../utils/alert';
 import { photosApi, usersApi } from '../api';
 import { User as ApiUser } from '../types/api';
@@ -29,6 +29,8 @@ interface AuthState {
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, userData?: { firstName?: string; lastName?: string }) => Promise<void>;
   signOut: () => Promise<void>;
+  /** Permanently deletes the account, then signs out. Throws on failure. */
+  deleteAccount: () => Promise<void>;
   syncProfile: () => Promise<void>;
   /** Uploads a JPEG as the profile photo. Throws on failure. */
   savePhoto: (base64: string) => Promise<void>;
@@ -233,6 +235,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         password,
         options: {
           data: userData,
+          emailRedirectTo: EMAIL_CONFIRMATION_URL,
         },
       });
 
@@ -283,6 +286,20 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     } finally {
       set({ isLoading: false });
     }
+  },
+
+  deleteAccount: async () => {
+    const { user } = get();
+    if (!user) throw new Error('Not authenticated');
+
+    // Photos first: once the account is gone, nobody could delete them
+    await photosApi.removeAll(user.id);
+    await usersApi.deleteAccount();
+
+    // The account no longer exists, so a failure here must not look like one above
+    const { error } = await supabase.auth.signOut({ scope: 'local' });
+    if (error) console.warn('[AuthStore] Could not clear the session:', error);
+    set({ user: null, profile: null, session: null, isRecoveringPassword: false });
   },
 
   finishPasswordRecovery: () => {

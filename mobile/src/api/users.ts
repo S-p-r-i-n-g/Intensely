@@ -200,6 +200,15 @@ export const usersApi = {
   },
 
   /**
+   * Permanently deletes the signed-in account and everything in it. Throws on
+   * failure.
+   */
+  deleteAccount: async (): Promise<void> => {
+    const { error } = await supabase.rpc('delete_account');
+    if (error) throw error;
+  },
+
+  /**
    * Get user preferences, or null if none have been saved. Throws on failure.
    */
   getPreferences: async (): Promise<UserPreference | null> => {

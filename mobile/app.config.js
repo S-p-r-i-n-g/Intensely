@@ -7,19 +7,28 @@ module.exports = {
     orientation: "portrait",
     icon: "./assets/icon.png",
     userInterfaceStyle: "automatic",
-    splash: {
-      image: "./assets/splash-icon.png",
-      resizeMode: "contain",
-      backgroundColor: "#ffffff"
-    },
     ios: {
-      supportsTablet: true,
-      bundleIdentifier: "com.intensely.app"
+      // Runs on iPad as an iPhone app. Once an iPad version is released, Apple
+      // doesn't allow taking it away, so turn this on only after testing there.
+      supportsTablet: false,
+      bundleIdentifier: "com.intensely.app",
+      // The app only uses standard encryption (HTTPS), which needs no export papers
+      config: { usesNonExemptEncryption: false },
+      // Apple asks apps to say why they use these system features. These are the
+      // reasons the included packages give in their own PrivacyInfo.xcprivacy files.
+      privacyManifests: {
+        NSPrivacyAccessedAPITypes: [
+          { NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryUserDefaults", NSPrivacyAccessedAPITypeReasons: ["CA92.1"] },
+          { NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryFileTimestamp", NSPrivacyAccessedAPITypeReasons: ["C617.1", "0A2A.1", "3B52.1"] },
+          { NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategorySystemBootTime", NSPrivacyAccessedAPITypeReasons: ["35F9.1"] },
+          { NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryDiskSpace", NSPrivacyAccessedAPITypeReasons: ["E174.1", "85F4.1"] },
+        ],
+      }
     },
     android: {
       adaptiveIcon: {
         foregroundImage: "./assets/adaptive-icon.png",
-        backgroundColor: "#ffffff"
+        backgroundColor: "#0F172A"
       },
       predictiveBackGestureEnabled: false
     },
@@ -29,6 +38,11 @@ module.exports = {
       favicon: "./assets/favicon.png",
     },
     plugins: [
+      ["expo-splash-screen", {
+        image: "./assets/splash-icon.png",
+        imageWidth: 200,
+        backgroundColor: "#0F172A",
+      }],
       // The app only plays short sounds: no recording, and none while it is in the background
       ["expo-audio", {
         microphonePermission: false,

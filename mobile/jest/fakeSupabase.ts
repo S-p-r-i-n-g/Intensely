@@ -80,6 +80,7 @@ class FakeSupabase {
   /** Paths of the stored files, with the bucket first */
   files = new Set<string>();
   password = TEST_USER.password;
+  accountDeleted = false;
   private failures: Failure[] = [];
 
   reset(): void {
@@ -88,6 +89,7 @@ class FakeSupabase {
     this.failures = [];
     this.files.clear();
     this.password = TEST_USER.password;
+    this.accountDeleted = false;
   }
 
   rows(table: string): Row[] {
@@ -173,6 +175,11 @@ class FakeSupabase {
 
   private storage({ method, path, body }: FakeRequest) {
     const target = path.replace('/storage/v1/object/', '');
+    if (method === 'POST' && target.startsWith('list/')) {
+      const folder = `${target.replace('list/', '')}/${(body as { prefix: string }).prefix}/`;
+      const names = [...this.files].filter((file) => file.startsWith(folder));
+      return respond(200, names.map((file) => ({ name: file.slice(folder.length) })));
+    }
     if (method === 'POST' && target.startsWith('sign/')) {
       return this.files.has(target.replace('sign/', ''))
         ? respond(200, { signedURL: `/object/${target}?token=signed` })
@@ -190,6 +197,10 @@ class FakeSupabase {
   }
 
   private rest({ method, path, params, body }: FakeRequest, headers: Headers) {
+    if (path === '/rest/v1/rpc/delete_account') {
+      this.accountDeleted = true;
+      return respond(204);
+    }
     const table = path.replace('/rest/v1/', '');
     const prefer = headers.get('prefer') ?? '';
     const matches = this.filter(table, params);

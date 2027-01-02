@@ -6,6 +6,7 @@ import {
   Platform,
   ScrollView,
   TouchableOpacity,
+  Linking,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -15,7 +16,7 @@ import { Button, Text, Input } from '../../components/ui';
 import { useTheme } from '../../theme';
 import { spacing, colors } from '../../tokens';
 import { getErrorCode, getErrorMessage } from '../../utils/errors';
-import { MIN_PASSWORD_LENGTH } from '../../config/env';
+import { MIN_PASSWORD_LENGTH, PRIVACY_POLICY_URL } from '../../config/env';
 
 type NavigationProp = NativeStackNavigationProp<AuthStackParamList, 'SignUp'>;
 
@@ -232,6 +233,10 @@ const SignUpScreen = () => {
             style={styles.button}
           >
             Sign Up
+          </Button>
+
+          <Button variant="ghost" fullWidth onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)}>
+            Privacy Policy
           </Button>
         </View>
       </ScrollView>

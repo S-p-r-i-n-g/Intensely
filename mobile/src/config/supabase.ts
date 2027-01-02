@@ -75,6 +75,13 @@ export const PASSWORD_RESET_URL: string =
     ? window.location.origin
     : 'intensely://reset-password';
 
+/**
+ * Where email confirmation links lead on a phone: back into the app. On web,
+ * and when this address is not on Supabase's redirect list, they open the site.
+ */
+export const EMAIL_CONFIRMATION_URL: string | undefined =
+  Platform.OS === 'web' ? undefined : 'intensely://confirmed';
+
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {
     storage: getStorage(),

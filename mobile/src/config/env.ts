@@ -15,6 +15,11 @@ export const SUPABASE_ANON_KEY = expoExtra.EXPO_PUBLIC_SUPABASE_ANON_KEY || proc
 export const APP_NAME = 'Intensely';
 export const APP_VERSION = '1.0.0';
 
+// Public pages in mobile/public, also linked from the App Store listing
+const WEBSITE_URL = 'https://intenselyapp.vercel.app';
+export const PRIVACY_POLICY_URL = `${WEBSITE_URL}/privacy`;
+export const SUPPORT_URL = `${WEBSITE_URL}/support`;
+
 // Supabase enforces its own minimum too (Authentication settings)
 export const MIN_PASSWORD_LENGTH = 8;
 
