@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Open Intensely</title>
+<link rel="icon" href="/favicon.ico" />
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 17px/1.6 -apple-system, system-ui, sans-serif; max-width: 42rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+  h1 { line-height: 1.2; } h2 { margin-top: 2rem; font-size: 1.25rem; } a { color: #D92D20; }
+  .button { display: inline-block; padding: 0.9rem 1.75rem; border-radius: 12px; background: #D92D20; color: #fff; font-weight: 600; text-decoration: none; }
+  [hidden] { display: none; }
+  @media (prefers-color-scheme: dark) { body { background: #0F172A; color: #E2E8F0; } a:not(.button) { color: #FCA5A5; } }
+</style>
+</head>
+<body>
+<!-- Email links from the iPhone app lead here. open.js fills in the text. -->
+<h1 id="title">Open Intensely</h1>
+<p id="message">Open the Intensely app on your iPhone to continue.</p>
+<p id="action" hidden><a class="button" id="open">Open Intensely</a></p>
+<p id="hint" hidden></p>
+<p><a href="/support">Need help?</a></p>
+<script src="/open.js"></script>
+</body>
+</html>

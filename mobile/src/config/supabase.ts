@@ -2,7 +2,7 @@ import 'react-native-url-polyfill/auto';
 import { createClient, SupportedStorage } from '@supabase/supabase-js';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './env';
+import { SUPABASE_URL, SUPABASE_ANON_KEY, WEBSITE_URL } from './env';
 
 /**
  * Supabase Client Configuration
@@ -69,18 +69,22 @@ export const openedFromAuthLink: boolean = authLinkError || shouldDetectSessionI
 /**
  * Where password reset emails lead. Supabase only accepts addresses on its
  * redirect list (Authentication > URL Configuration).
+ *
+ * On a phone they lead to mobile/public/open.html, whose button opens the app.
+ * A link straight to intensely:// shows a blank page in mail apps such as Gmail,
+ * because their browsers only open another app after a tap.
  */
 export const PASSWORD_RESET_URL: string =
   Platform.OS === 'web' && typeof window !== 'undefined'
     ? window.location.origin
-    : 'intensely://reset-password';
+    : `${WEBSITE_URL}/open/reset-password`;
 
 /**
- * Where email confirmation links lead on a phone: back into the app. On web,
- * and when this address is not on Supabase's redirect list, they open the site.
+ * Where email confirmation links lead on a phone: the page that opens the app.
+ * On web, and when it is not on Supabase's redirect list, they open the site.
  */
 export const EMAIL_CONFIRMATION_URL: string | undefined =
-  Platform.OS === 'web' ? undefined : 'intensely://confirmed';
+  Platform.OS === 'web' ? undefined : `${WEBSITE_URL}/open/confirmed`;
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {

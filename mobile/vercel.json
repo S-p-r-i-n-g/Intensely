@@ -38,6 +38,14 @@
       "dest": "/$1.html"
     },
     {
+      "src": "/open/(confirmed|reset-password)/?",
+      "dest": "/open.html"
+    },
+    {
+      "src": "/open.js",
+      "dest": "/open.js"
+    },
+    {
       "src": "/(.*)",
       "dest": "/index.html"
     }

@@ -16,7 +16,7 @@ Scan the QR code with the iPhone's Camera app while both are on the same Wi-Fi. 
 run `npx expo start --tunnel` instead (it needs a free Expo account: `npx expo login`).
 
 - The app uses the live database. Workouts you create or finish on the phone are real.
-- Links in password reset emails (`intensely://`) don't open in Expo Go. They need a real build.
+- Links in confirmation and password reset emails open `/open/...` on the website, whose button opens the app (`intensely://`). That needs a real build, not Expo Go.
 
 ## Release on the App Store
 
