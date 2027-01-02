@@ -13,6 +13,7 @@ import { PASSWORD_RESET_URL, supabase } from '../../config/supabase';
 import { Button, Text, Input } from '../../components/ui';
 import { useTheme } from '../../theme';
 import { spacing, colors } from '../../tokens';
+import { getErrorCode } from '../../utils/errors';
 
 type NavigationProp = NativeStackNavigationProp<AuthStackParamList, 'ForgotPassword'>;
 
@@ -48,12 +49,17 @@ const ForgotPasswordScreen = () => {
       });
 
       if (resetError) {
-        // Don't reveal if email exists or not for security
         console.error('Password reset error:', resetError);
+        setError(
+          getErrorCode(resetError) === 'over_email_send_rate_limit'
+            ? 'We could not send another email yet. Check your inbox and spam folder for the last one, or try again in a minute.'
+            : 'We could not send the email. Check your connection and try again.'
+        );
+        return;
       }
 
-      // Always show success message (even if email doesn't exist)
-      // This prevents email enumeration attacks
+      // Supabase also reports success when the email has no account, so this
+      // does not reveal who has one
       setSuccess(true);
     } catch (err) {
       console.error('Unexpected error:', err);

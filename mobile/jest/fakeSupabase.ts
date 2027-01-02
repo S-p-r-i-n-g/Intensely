@@ -119,7 +119,8 @@ class FakeSupabase {
     if (failure >= 0) {
       const [{ error }] = this.failures.splice(failure, 1);
       if (error === 'offline') throw new TypeError('Failed to fetch');
-      return respond(error.status, { code: error.code, message: error.message });
+      // The sign-in service names the code error_code, the database code
+      return respond(error.status, { code: error.code, error_code: error.code, message: error.message });
     }
 
     if (request.path.startsWith('/auth/v1/')) return this.auth(request);
@@ -161,6 +162,9 @@ class FakeSupabase {
           ? respond(200, this.session())
           : respond(400, { code: 'invalid_credentials', message: 'Invalid login credentials' });
       }
+      case 'POST /signup':
+        // As Supabase answers when the address already has a confirmed account
+        return respond(200, { ...this.user(), email: data.email, identities: [] });
       case 'POST /recover':
         return respond(200, {});
       case 'PUT /user':

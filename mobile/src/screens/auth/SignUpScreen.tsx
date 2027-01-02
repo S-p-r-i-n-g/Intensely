@@ -96,7 +96,7 @@ const SignUpScreen = () => {
       const errorMessage = getErrorMessage(error);
       if (errorMessage.includes('already') || errorMessage.includes('exists') || code === '23505') {
         setUserExists(true);
-        setAuthError('This email is already registered.');
+        setAuthError('This email already has an account. Log in, or reset your password if you forgot it.');
       } else {
         setAuthError(errorMessage);
       }
@@ -146,14 +146,24 @@ const SignUpScreen = () => {
           <View style={[styles.errorBanner, { backgroundColor: colors.error[50], borderColor: colors.error[100] }]}>
             <Text style={{ color: colors.error[700] }}>{authError}</Text>
             {userExists && (
-              <TouchableOpacity
-                onPress={() => navigation.navigate('Login')}
-                style={styles.backToLoginLink}
-              >
-                <Text style={[styles.linkText, { color: theme.interactive.text }]}>
-                  Back to Sign In →
-                </Text>
-              </TouchableOpacity>
+              <>
+                <TouchableOpacity
+                  onPress={() => navigation.navigate('Login')}
+                  style={styles.backToLoginLink}
+                >
+                  <Text style={[styles.linkText, { color: theme.interactive.text }]}>
+                    Back to Sign In →
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => navigation.navigate('ForgotPassword')}
+                  style={styles.backToLoginLink}
+                >
+                  <Text style={[styles.linkText, { color: theme.interactive.text }]}>
+                    Reset Password →
+                  </Text>
+                </TouchableOpacity>
+              </>
             )}
           </View>
         ) : null}

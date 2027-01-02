@@ -64,13 +64,22 @@ const listenForAuthLinks = async (): Promise<void> => {
   const handleUrl = async (url: string | null | undefined) => {
     if (!url) return;
     const code = /[?&]code=([^&#]+)/.exec(url)?.[1];
+    const flowId = /[?&]sb_flow_id=([^&#]+)/.exec(url)?.[1];
     if (!code && !/[?&#]error_code=/.test(url)) return;
 
     // A successful exchange signs in and fires PASSWORD_RECOVERY or SIGNED_IN
     const failed = code
-      ? !!(await supabase.auth.exchangeCodeForSession(decodeURIComponent(code))).error
+      ? !!(await supabase.auth.exchangeCodeForSession(decodeURIComponent(code), flowId ? { flowId } : undefined)).error
       : true;
-    if (failed) useAuthStore.setState({ authLinkFailed: true });
+    if (!failed) return;
+    useAuthStore.setState({ authLinkFailed: true });
+    // The message on the Login screen can't be seen from any other screen
+    showAlert(
+      'Link Not Valid',
+      /reset-password/.test(url)
+        ? 'This link has expired or was already used. Choose "Forgot Password?" to get a new one.'
+        : 'We could not sign you in from that link, but your email is probably confirmed. Log in with your email and password.'
+    );
   };
 
   Linking.addEventListener('url', ({ url }) => {
@@ -240,6 +249,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       });
 
       if (error) throw error;
+
+      // For an address that already has a confirmed account, Supabase reports
+      // success, sends no email and returns a user without identities
+      if (data.user?.identities?.length === 0) throw new Error('User already registered');
 
       if (data.user && data.session) {
         set({
